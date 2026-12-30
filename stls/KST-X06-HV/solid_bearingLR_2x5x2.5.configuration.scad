@@ -64,7 +64,7 @@ arm_screw_head_dia	= 3.8;	/* (needed if 'with_bearing')
 
 /* Frame properties */
 
-frame_thickness		= 1.5; 	/* thickness of the frame */
+frame_thickness		= 2.25; 	/* thickness of the frame */
 
 frame_extra_width	= 4.0; 	/* extra width of the frame */
 

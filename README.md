@@ -16,43 +16,43 @@ Videos (KST X08N, Bluebird BMS-125WV):
 
 ### Project description
 
-- all servo ears format
+- all servo ear formats
 - parametric servo dimensions
 - parametric bearing dimensions (like: MR83ZZ -> MR95ZZ ...)
 - with or without external bearing (also with parametric bearing dimensions), left/right/both sides
-- for horizontal ears, manage ear notch, screws or both
-- many options (general thickness, arm clearance, frame round factor, mode light, ...)
+- for horizontal ears, manages ear notch, screws or both
+- many options (general thickness, arm clearance, frame round factor, light mode, ...)
 - no added height to the servo thickness
 - optional box (great for foam core wings)
 
 ### Directories/files
 
-- servo-frame.scad : OpenScad code and embedded documentation
+- servo-frame.scad : OpenSCAD code and embedded documentation
 - configuration.scad : Configuration and constants with embedded documentation
-- Makefile : generate the STLs for all known servos
-- stls : some auto-generated STLs for each servo in the KB (in some configurations)
+- Makefile : generates the STLs for all known servos
+- stls : configurations and previews for each servo in the KB (the STLs are in the [releases](https://github.com/guillaumef/wing-servo-frame/releases))
 - assembly : pictures and video of the assembly
 
 ### Usage
 
-You need openscad and a text editor.
+You need OpenSCAD and a text editor.
 
 ```
 git clone https://github.com/guillaumef/wing-servo-frame.git
 ```
 
-- Launch openscad on servo-frame.scad
-- Edit the configuration.scad file to fit your needs (openscad preview can be a bit tricked by the complexity, use F6 to render the final version if necessary)
+- Launch OpenSCAD on servo-frame.scad
+- Edit the configuration.scad file to fit your needs (OpenSCAD preview can be a bit tricked by the complexity, use F6 to render the final version if necessary)
 - Generate the STL
 - Print...
 
 ### Bearing and screw
 
 If you want a bearing and axial guidance, it is trivial.
-Both are easy to find, portable and far more cost-effective than commercial products and
+Bearings and screws are easy to find, portable and far more cost-effective than commercial products and
 proprietary arm screws.
 
-I am assembling at least one plane every year, I provisioned mixed bearing diameters and
+I assemble at least one plane every year, so I stocked up on mixed bearing diameters and
 screws for a few bucks.
 
 
@@ -60,44 +60,49 @@ screws for a few bucks.
 
 The arm screw is replaced with a longer one.
 
-Nearly all servo arm screws are M2,M2.5,M3.
-The dissidents are the KST X series, KingMax CLS series, ... with M2.3 screw (hard to find).
+Nearly all servo arm screws are M2, M2.5 or M3.
+The exceptions are the KST X series, KingMax CLS series, ... with M2.3 screws (hard to find).
 Simply change it to M2.5 with a tap set (cost $5). This way, you get a strong M2.5 with 3.5mm depth.
-You need M2,M2.5,M3 screws with a minimum length of 15mm and you are good to go for any servos.
+You need M2, M2.5 or M3 screws with a minimum length of 15mm and you are good to go for any servo.
 
 ##### Bearing
 
-The scad file is generating the specified servo arm clearance (space between the
+The scad file generates the specified servo arm clearance (space between the
 arm and the frame).
-It is also generating the bearing shaft except for two special modes:
-- if screw diameter is equal to bearing internal diameter: screw is automatically use as bearing shaft
-- if screw head diameter is equal to bearing internal diameter: screw head is automatically use as bearing shaft
+It also generates the bearing shaft, except for two special modes:
+- if screw diameter is equal to bearing internal diameter: screw is automatically used as bearing shaft
+- if screw head diameter is equal to bearing internal diameter: screw head is automatically used as bearing shaft
 
 Bearing price is $2 for 10pcs, $8 for 50pcs... (aliexpress).
 
-The servo frame accepts 8mm bearing even for 8mm servo.
+The servo frame accepts 8mm bearings even for 8mm servos.
 
-To manage any kind of servos, choose your way:
-- To get a full steel shaft, buy a bunch of them with 2mm,2.5mm,3mmm internal diameter. i.e:
+To manage any kind of servo, choose your way:
+- To get a full steel shaft, buy a bunch of them with 2mm, 2.5mm, 3mm internal diameter, e.g.:
   - MR52ZZ (2x5x2.5 mm)
   - 682XZZ (2.5x6x2.6 mm)
   - MR63ZZ (3x6x2.5 mm)
-- To get a printed shaft, buy a bunch of 5mm internal diameter. i.e:
-  - MR85ZZ (5x8x2.5)
+- To get a printed shaft, buy a bunch with 5mm internal diameter, e.g.:
+  - MR85ZZ (5x8x2.5 mm)
 
-### STLs directory
+### STLs
 
-To ease the process, this directory provides multiple automatically generated STLs in some configurations:
+Ready-to-print STLs are available in the
+[releases](https://github.com/guillaumef/wing-servo-frame/releases), one zip per servo, in some configurations:
 - hollow / solid frame
 - bearing: none/left/right/both
 
-The configuration file is provided for each generated stl.
+The configuration file is provided for each STL.
 The bearing size is chosen for the best case scenario per servo: screw as the bearing shaft.
 
-### Openscad feedback
+- `make release` generates them locally in `dist/` (needs OpenSCAD and zip, CPU intensive)
+- pushing a `vX.Y.Z` tag generates them with GitHub Actions in a draft release
+- after adding a servo, run `make syncdoc stlconfs` and commit the result
 
-The scad file is providing you information feedback on the screw/bearing.
-Like this one:
+### OpenSCAD feedback
+
+The scad file gives you information on the screw/bearing.
+Like this:
 ```
 ECHO: "******************"
 ECHO: "Bearing shaft/arm screw:"
@@ -121,8 +126,8 @@ ECHO: "******************"
 
 ##### Printing
 
-100% infill, ABS or Nylon material. Small layer printing is better.
-On a Ultimaker2, ~ one servo frame per hour in good quality (layer 0.1mm).
+100% infill, ABS or Nylon material. Small layer height is better.
+On an Ultimaker 2, ~ one servo frame per hour in good quality (layer 0.1mm).
 
 ### Miscellaneous
 
@@ -131,7 +136,7 @@ clean with acetone (NEVER on ABS)
 - use a thread-locking fluid for the arm screw.
 - for wings, add a strap (1-2mm Fiberglass, carbon) between the wing
 top skin and the servo/frame. I quote the "Aeroic Schwing instructions":
-This all ensures a ridgedly held servo. Servos that pop off do so because of flex in
+This all ensures a rigidly held servo. Servos that pop off do so because of flex in
 the skins. Doing it this way there’s a lot of gluing area and no flex so the servo
 cannot pop off. A weak glue joint with an unprepared servo is perfectly adequate.
 The servo is held on the top skin, bottom skin and the head is held by the bearing
@@ -143,7 +148,7 @@ leave the servo in situ.
 ### Servo database
 
 If you add new servo dimensions to the list, I will be pleased to include them.
-You can provide them via a Github Issue. Thanks!
+You can provide them via a GitHub issue. Thanks!
 
 Servo list:
 
