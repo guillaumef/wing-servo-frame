@@ -34,7 +34,7 @@ include <configuration.scad>
 
   SERVO DIMENSIONS:
 
-    Format: [ LEG_FORMAT, CABLE_SIDE, A, B, C, D, E, F, G, H ]
+    Format: [ LEG_FORMAT, A, B, C, D, E, F, G, H, I, J, K, L, M ]
     
     - LEG_FORMAT: 0-no_ear, 1-horizontal_ears, 2-vertical_ears, 3-vertical_three_ears
     - A: body height (servo bottom to gear root)

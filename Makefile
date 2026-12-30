@@ -11,7 +11,7 @@ help:
 	@echo "  - list"
 	@echo "  - syncdoc"
 
-.PHONY: stls release zips
+.PHONY: stls release zips list syncdoc stlconfs
 
 list:
 	@for tg in `grep 'Servo #' servo-frame.scad | sed -e 's/.*#//' | sed -e 's/ *- */ /' | sed -e 's/[*].*//' | sed -e 's/  */ /' | sed -e 's/ *$$//' | sed -e 's/ /,/g'`; do \
@@ -22,18 +22,20 @@ list:
 	done;
 
 syncdoc:
-	@sed -e '/^Servo list:/,$$d' README.md > README.md.tmp
-	@echo "Servo list:" >> README.md.tmp
-	@awk -v lang=en -f servolist.awk servo-frame.scad >> README.md.tmp
-	@mv README.md.tmp README.md
-	@sed -e '/^Liste des servos :/,$$d' README.fr.md > README.md.tmp
-	@echo "Liste des servos :" >> README.md.tmp
-	@awk -v lang=fr -f servolist.awk servo-frame.scad >> README.md.tmp
-	@mv README.md.tmp README.fr.md
-	@sed -e '/^Servoliste:/,$$d' README.de.md > README.md.tmp
-	@echo "Servoliste:" >> README.md.tmp
-	@awk -v lang=de -f servolist.awk servo-frame.scad >> README.md.tmp
-	@mv README.md.tmp README.de.md
+	@set -e; for lang in en fr de; do						\
+		case $$lang in en) F=README.md;; *) F=README.$$lang.md;; esac;		\
+		for part in summary tables; do						\
+			for mark in start end; do					\
+				[ `grep -c "<!-- $$part:$$mark" $$F` = 1 ] ||		\
+					{ echo "$$F: bad $$part:$$mark marker"; exit 1; };	\
+			done;								\
+			awk -v lang=$$lang -v part=$$part -f servolist.awk servo-frame.scad > servolist.tmp;	\
+			[ -s servolist.tmp ];						\
+			sed -e "/<!-- $$part:start/,/<!-- $$part:end/{/<!-- $$part:start/r servolist.tmp"	\
+				-e "/<!-- $$part:/!d}" $$F > readme.tmp;		\
+			cat readme.tmp > $$F;						\
+		done;									\
+	 done; rm -f servolist.tmp readme.tmp
 
 ### Gen configurations and parallelize openscad ... CPU burn
 stls: syncdoc stlconfs

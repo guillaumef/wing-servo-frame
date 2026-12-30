@@ -1,5 +1,6 @@
 # Servo and bearing databases -> one markdown table per brand (used by 'make syncdoc')
 # One row per model, sorted by thickness. Language: -v lang=en|fr|de
+# -v part=summary prints the brand summary only, part=tables the brand tables only.
 
 function fields(line, out) {
 	sub(/^[^[]*\[/, "", line)
@@ -12,20 +13,20 @@ BEGIN {
 	if (lang == "fr") {
 		split("aucune,2 horizontales,2 verticales,3 verticales", ears, ",")
 		title = "Supports de servo %s"; anchor = "supports-de-servo-%s"
-		summary = "| Marque | Modèles |"
-		header = "| Modèle | Épaisseur | Largeur | Hauteur | Hauteur du pignon | Oreilles | Vis du bras | Roulement | Fichiers STL |"
+		summary = "| Marque | Modèles | Épaisseur |"
+		header = "| Modèle | Épaisseur | Largeur | Hauteur | Pignon | Oreilles | Vis | Roulement | STL |"
 	}
 	else if (lang == "de") {
 		split("keine,2 horizontal,2 vertikal,3 vertikal", ears, ",")
 		title = "%s Servorahmen"; anchor = "%s-servorahmen"
-		summary = "| Marke | Modelle |"
-		header = "| Modell | Dicke | Breite | Höhe | Höhe Abtriebsritzel | Befestigungslaschen | Hebelschraube | Kugellager | STL-Dateien |"
+		summary = "| Marke | Modelle | Dicke |"
+		header = "| Modell | Dicke | Breite | Höhe | Ritzel | Laschen | Schraube | Kugellager | STL |"
 	}
 	else {
 		split("none,2 horizontal,2 vertical,3 vertical", ears, ",")
 		title = "%s servo frames"; anchor = "%s-servo-frames"
-		summary = "| Brand | Models |"
-		header = "| Model | Thickness | Width | Height | Gear height | Mounting ears | Arm screw | Bearing | STL files |"
+		summary = "| Brand | Models | Thickness |"
+		header = "| Model | Thickness | Width | Height | Gear | Ears | Screw | Bearing | STL |"
 	}
 	url = "https://github.com/guillaumef/wing-servo-frame/releases/latest/download/"
 }
@@ -49,7 +50,7 @@ name != "" && /\[/ {
 		screw[brand, k] = v[14] + 0
 		head[brand, k] = sprintf("| **%s** | %s | %s | %s | %s | %s | M%s |", model[i],
 			v[4]+0, v[3]+0, v[2]+0, v[7]+0, ears[v[1]+1], v[14]+0)
-		link[brand, k] = sprintf("[%s.zip](%s%s.zip) |", zip, url, zip)
+		link[brand, k] = sprintf("[zip](%s%s.zip) |", url, zip)
 	}
 	name = ""
 	next
@@ -60,21 +61,27 @@ name != "" && /\[/ {
 inbearing && /#[0-9]+ +- / { bname = $0; sub(/.*#[0-9]+ +- */, "", bname); sub(/ .*/, "", bname); next }
 inbearing && bname != "" && /\[/ {
 	fields($0, v)
-	if (!((v[1]+0) in bearing)) bearing[v[1]+0] = sprintf("%s (%sx%sx%s)", bname, v[1]+0, v[2]+0, v[3]+0)
+	if (!((v[1]+0) in bearing)) bearing[v[1]+0] = bname
 	bname = ""
 }
 
 END {
-	print ""
-	print summary
-	print "|---|---:|"
-	for (b = 1; b <= nbrand; b++) {
-		brand = brands[b]
-		printf "| [%s](#" anchor ") | %d |\n", brand, tolower(brand), count[brand]
+	if (part == "summary") {
+		print summary
+		print "|---|---:|---:|"
+		for (b = 1; b <= nbrand; b++) {
+			brand = brands[b]; min = max = thick[brand, 1]
+			for (i = 2; i <= count[brand]; i++) {
+				if (thick[brand, i] < min) min = thick[brand, i]
+				if (thick[brand, i] > max) max = thick[brand, i]
+			}
+			printf "| **[%s](#" anchor ")** | %d | %s mm |\n", brand, tolower(brand), count[brand], (min == max) ? min : min " - " max
+		}
+		exit
 	}
 	for (b = 1; b <= nbrand; b++) {
 		brand = brands[b]; n = count[brand]
-		printf "\n#### " title "\n\n", brand
+		printf "%s### " title "\n\n", (b > 1) ? "\n" : "", brand
 		print header
 		print "|---|---:|---:|---:|---:|---|---|---|---|"
 		# stable insertion sort on the thickness
