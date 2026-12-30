@@ -1,5 +1,5 @@
 # Servo and bearing databases -> one markdown table per brand (used by 'make syncdoc')
-# One row per model, sorted by thickness.
+# One row per model, sorted by thickness. Language: -v lang=en|fr|de
 
 function fields(line, out) {
 	sub(/^[^[]*\[/, "", line)
@@ -9,7 +9,24 @@ function fields(line, out) {
 }
 
 BEGIN {
-	split("none,2 horizontal,2 vertical,3 vertical", ears, ",")
+	if (lang == "fr") {
+		split("aucune,2 horizontales,2 verticales,3 verticales", ears, ",")
+		title = "Supports de servo %s"; anchor = "supports-de-servo-%s"
+		summary = "| Marque | Modèles |"
+		header = "| Modèle | Épaisseur | Largeur | Hauteur | Hauteur du pignon | Oreilles | Vis du bras | Roulement | Fichiers STL |"
+	}
+	else if (lang == "de") {
+		split("keine,2 horizontal,2 vertikal,3 vertikal", ears, ",")
+		title = "%s Servorahmen"; anchor = "%s-servorahmen"
+		summary = "| Marke | Modelle |"
+		header = "| Modell | Dicke | Breite | Höhe | Höhe Abtriebsritzel | Befestigungslaschen | Hebelschraube | Kugellager | STL-Dateien |"
+	}
+	else {
+		split("none,2 horizontal,2 vertical,3 vertical", ears, ",")
+		title = "%s servo frames"; anchor = "%s-servo-frames"
+		summary = "| Brand | Models |"
+		header = "| Model | Thickness | Width | Height | Gear height | Mounting ears | Arm screw | Bearing | STL files |"
+	}
 	url = "https://github.com/guillaumef/wing-servo-frame/releases/latest/download/"
 }
 
@@ -49,16 +66,16 @@ inbearing && bname != "" && /\[/ {
 
 END {
 	print ""
-	print "| Brand | Models |"
+	print summary
 	print "|---|---:|"
 	for (b = 1; b <= nbrand; b++) {
 		brand = brands[b]
-		printf "| [%s](#%s-servo-frames) | %d |\n", brand, tolower(brand), count[brand]
+		printf "| [%s](#" anchor ") | %d |\n", brand, tolower(brand), count[brand]
 	}
 	for (b = 1; b <= nbrand; b++) {
 		brand = brands[b]; n = count[brand]
-		printf "\n#### %s servo frames\n\n", brand
-		print "| Model | Thickness | Width | Height | Gear height | Mounting ears | Arm screw | Bearing | STL files |"
+		printf "\n#### " title "\n\n", brand
+		print header
 		print "|---|---:|---:|---:|---:|---|---|---|---|"
 		# stable insertion sort on the thickness
 		for (i = 1; i <= n; i++) {

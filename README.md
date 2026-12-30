@@ -1,5 +1,7 @@
 # Wing servo frame: 3D printable servo mounts for RC gliders and airplanes
 
+**English** | [Français](README.fr.md) | [Deutsch](README.de.md)
+
 **wing-servo-frame** is a free, open source (GPL v3) and fully parametric servo frame (servo mount, servo tray)
 for the wings of RC gliders and model airplanes. It holds thin wing servos from **KST, MKS, BlueBird, KingMax, GDW,
 Emax and TowerPro**, with an optional **ball bearing** supporting the servo arm axis.

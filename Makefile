@@ -24,8 +24,16 @@ list:
 syncdoc:
 	@sed -e '/^Servo list:/,$$d' README.md > README.md.tmp
 	@echo "Servo list:" >> README.md.tmp
-	@awk -f servolist.awk servo-frame.scad >> README.md.tmp
+	@awk -v lang=en -f servolist.awk servo-frame.scad >> README.md.tmp
 	@mv README.md.tmp README.md
+	@sed -e '/^Liste des servos :/,$$d' README.fr.md > README.md.tmp
+	@echo "Liste des servos :" >> README.md.tmp
+	@awk -v lang=fr -f servolist.awk servo-frame.scad >> README.md.tmp
+	@mv README.md.tmp README.fr.md
+	@sed -e '/^Servoliste:/,$$d' README.de.md > README.md.tmp
+	@echo "Servoliste:" >> README.md.tmp
+	@awk -v lang=de -f servolist.awk servo-frame.scad >> README.md.tmp
+	@mv README.md.tmp README.de.md
 
 ### Gen configurations and parallelize openscad ... CPU burn
 stls: syncdoc stlconfs
