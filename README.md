@@ -94,6 +94,7 @@ To ease the process, automatically generated STLs are available in the
 
 The configuration file is provided for each generated stl.
 To generate them yourself in `dist/`: `make release` (openscad and zip needed).
+Pushing a `vX.Y.Z` tag generates them on GitHub Actions and creates a draft release.
 The bearing size is chosen for the best case scenario per servo: screw as the bearing shaft.
 
 ### Openscad feedback

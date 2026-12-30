@@ -1,0 +1,87 @@
+# Generate the STLs of every servo and publish them as release assets.
+#
+# - push a tag vX.Y.Z : build everything, then create a DRAFT release to review
+# - manual run        : build only, zips are available as workflow artifacts
+name: STL release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  list:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      servos: ${{ steps.list.outputs.servos }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install openscad
+        run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends openscad
+      - name: Check that stls/ configurations match the servo database
+        run: |
+          make stlconfs
+          if [ -n "$(git status --porcelain -- stls)" ]; then
+            git status --short -- stls
+            echo "::error::stls/ configurations are outdated: run 'make stlconfs' and commit"
+            exit 1
+          fi
+      - id: list
+        run: |
+          servos=$(ls -d stls/*/ | xargs -n1 basename | jq -Rnc '[inputs]')
+          echo "$servos"
+          echo "servos=$servos" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: list
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      matrix:
+        servo: ${{ fromJSON(needs.list.outputs.servos) }}
+    env:
+      SERVO: ${{ matrix.servo }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install openscad
+        run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends openscad zip
+      - name: Generate STLs
+        run: make -j"$(nproc)" "dist/$SERVO.zip"
+      - name: Check zip content
+        run: |
+          confs=$(ls "stls/$SERVO"/*.configuration.scad | wc -l)
+          stls=$(unzip -Z1 "dist/$SERVO.zip" | grep -c '\.stl$')
+          echo "$stls STLs for $confs configurations"
+          test "$stls" -eq "$confs"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.servo }}
+          path: dist/*.zip
+          if-no-files-found: error
+          compression-level: 0
+
+  release:
+    if: github.event_name == 'push'
+    needs: [list, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+      SERVOS: ${{ needs.list.outputs.servos }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Create the draft release
+        run: |
+          test "$(ls dist/*.zip | wc -l)" -eq "$(jq length <<< "$SERVOS")"
+          gh release create "$TAG" dist/*.zip --draft --verify-tag --title "$TAG" --generate-notes

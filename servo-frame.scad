@@ -679,7 +679,7 @@ module frame_solid() {
 							s_h + (s_ear_w + extra_width)*2 + arm_clearance,
 							frame_thickness + 100 ],
 							center=true);
-					sphere( minkowski_rounded );
+					sphere( minkowski_rounded, $fn=min($fn,48) );
 				}
 			}
 
@@ -694,7 +694,7 @@ module frame_solid() {
 									boxed_l - minkowski_rounded*2,
 									boxed_h +100 ],
 									center=true);
-							sphere( minkowski_rounded );
+							sphere( minkowski_rounded, $fn=min($fn,48) );
 						}
 						translate([0,0,100 + minkowski_rounded/2 - boxed_h/2 + frame_thickness]) {
 							minkowski() {
@@ -703,7 +703,7 @@ module frame_solid() {
 										boxed_l - minkowski_rounded*2 - boxed_thickness*2,
 										200 - minkowski_rounded ],
 										center=true);
-								sphere( minkowski_rounded );
+								sphere( minkowski_rounded, $fn=min($fn,48) );
 							}
 						}
 						if (boxed_light) {
