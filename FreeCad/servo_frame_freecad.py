@@ -1,102 +1,65 @@
 # -*- coding: utf-8 -*-
 """
-WING SERVO FRAME - version FreeCAD (macro Python)
+WING SERVO FRAME - FreeCAD version (Python macro)
 
-Conversion de servo-frame.scad (Guillaume F. - licence GPL) vers FreeCAD.
-Les paramètres de configuration.scad sont dans une feuille de calcul « Config ».
-La base de servos, de roulements et d'inserts Ruthex est dans les feuilles « Servos », « Bearings » et « Ruthex ».
+Conversion of servo-frame.scad (Guillaume F. - GPL license) to FreeCAD.
+The settings of configuration.scad are in the "Config" spreadsheet.
+Servos and bearings are read from servo-frame.scad into the "Servos" and "Bearings" sheets.
+Ruthex inserts are in the "Ruthex" sheet.
 
-Utilisation :
-  1. FreeCAD > Macro > Macros... > (ou ouvrir ce fichier) > Exécuter.
-     Le script crée le document, les 3 feuilles et les 5 pièces.
-  2. Modifiez les valeurs de la feuille « Config » (colonne B), puis Ctrl+R
-     (Recalculer) : les pièces se régénèrent.
-     Si le recalcul automatique ne se déclenche pas (document rouvert, macro
-     non rechargée), relancez simplement la macro.
-  3. Export STL : export_stl("/chemin/dossier")  (voir fin du fichier).
+Usage:
+  1. FreeCAD > Macro > Macros... > (or open this file) > Execute.
+     The macro creates the document, the 4 sheets and the 5 parts.
+  2. Change the values of the "Config" sheet (column B), then Ctrl+R
+     (Recompute): the parts are regenerated.
+     If they are not (reopened document, macro not loaded), run the macro again.
+  3. STL export: export_stl("/path/to/folder")  (see end of file).
 
-Pièces produites (déjà disposées comme dans le .scad, prêtes à imprimer) :
+Generated parts (laid out as in the .scad file, ready to print):
   ServoFrame, EarSupportScrew, ServoCover, BearingShaft, BearingLock
 """
 
 import math
+import os
+import re
 import FreeCAD
 import Part
-import Spreadsheet  # noqa: F401  (charge le module Spreadsheet)
+import Spreadsheet  # noqa: F401  (loads the Spreadsheet module)
 
 V = FreeCAD.Vector
 
 PART_NAMES = ("ServoFrame", "EarSupportScrew", "ServoCover", "BearingShaft", "BearingLock")
 
 # ----------------------------------------------------------------------------
-# Bases de données (équivalent de servos_kb et bearings_kb)
+# Databases
 # ----------------------------------------------------------------------------
-BRANDS = {
-    0: "MKS",
-    1: "BlueBird",
-    2: "KST",
-    3: "Emax",
-    4: "TowerPro",
-    5: "KingMax",
-    6: "GDW",
-}
+# Servos and bearings are read from servo-frame.scad, the only database of the project.
+# The file is searched next to the macro, in the parent folder, then in the macro folder.
+def scad_file():
+    dirs = [FreeCAD.getUserMacroDir(True)]
+    if "__file__" in globals():
+        here = os.path.dirname(os.path.abspath(__file__))
+        dirs = [here, os.path.dirname(here)] + dirs
+    for d in dirs:
+        path = os.path.join(d, "servo-frame.scad")
+        if os.path.isfile(path):
+            return path
+    raise FileNotFoundError("servo-frame.scad not found: copy it next to the macro (searched in %s)"
+                            % ", ".join(dirs))
 
-# (marque, index): ("nom", [LEG, A, B, C, D, E, F, G, H, I, J, K, L, M])
-SERVOS = {
-    (0, 0): ("MKS DS6100 / HV6100", [1, 20, 22.5, 10, 15.1, 4.75, 4.5, 1.2, 4.25, 0, 0, 2, 0, 2.5]),
-    (0, 1): ("MKS DS75K", [1, 16.7, 23, 9, 8.7, 4.8, 3.35, 1.2, 3, 0, 0, 2, 0, 2.5]),
-    (0, 2): ("MKS DS75K-N", [0, 16.7, 23, 9, 12, 4.8, 3.35, 0, 0, 0, 0, 0, 0, 2.5]),
-    (0, 3): ("MKS HV6130", [2, 29.5, 30, 10, 19.8, 6.5, 2.8, 2, 6, 8, 0, 3, 2, 2.5]),
-    (1, 0): ("BlueBird BMS-125WV / BMS-126WV / BMS-127WV", [1, 20, 23.2, 10, 15, 5.43, 3.8, 1.3, 4.6, 0, 0, -2, 0, 3]),
-    (1, 1): ("BlueBird BMS-207WV", [1, 27.5, 23, 12, 20.1, 5.7, 3.8, 2, 4.75, 0, 0, -2, 6, 3]),
-    (1, 2): ("BlueBird BMS-115HV", [2, 20, 23.2, 10, 12.5, 5.43, 3.8, 1.2, 4.6, 7, 0, -2, 0, 3]),
-    (1, 3): ("BlueBird BMS-A10S", [0, 21, 22, 8, 15, 5.1, 3.45, 0, 0, 0, 0, 0, 0, 2]),
-    (1, 4): ("BlueBird BMS-A10V", [2, 21, 22, 8, 14.1, 5.1, 3.45, 1, 3, 5, 0, 1.8, 0, 2]),
-    (1, 5): ("BlueBird BMS-A10H", [1, 21, 22, 8, 15.1, 5.1, 3.45, 1, 3, 0, 0, -2, 0, 2]),
-    (2, 0): ("KST X12-508 HV", [1, 26.6, 23, 12, 19.9, 5.8, 3.5, 1.2, 4.5, 0, 0, -2, 5.25, 2.5]),
-    (2, 1): ("KST X10 HV / DS125MG / DS225MG", [3, 35.5, 30, 10, 27.5, 6.6, 3.3, 1.8, 6, 8, 10.1, 3, 14.5, 2.5]),
-    (2, 2): ("KST X10 MINI HV / DS135MG", [3, 29.6, 30, 10, 21.6, 6.6, 3.3, 1.8, 6, 8, 10.1, 3, 10.5, 2.5]),
-    (2, 3): ("KST X10-710 HV / DS145MG", [1, 29.6, 30, 10, 21.6, 6.6, 3.3, 1.9, 6, 0, 0, 3, 8, 2.5]),
-    (2, 4): ("KST X08 HV", [1, 21, 23.5, 8, 14.9, 6.13, 2.9, 1, 3, 0, 0, 2, 0, 2]),
-    (2, 5): ("KST X08H HV", [2, 21, 23.5, 8, 14.9, 6.1, 2.9, 1, 3, 4, 0, 1.6, 0, 2]),
-    (2, 6): ("KST X08N HV", [0, 21, 23.5, 8, 14.9, 6.13, 2.9, 0, 0, 0, 0, 0, 0, 2]),
-    (2, 7): ("KST X08 Plus HV", [1, 27.3, 23.5, 8, 21, 6.13, 2.9, 1, 3, 0, 0, 2, 0, 2]),
-    (2, 8): ("KST X08H Plus HV", [2, 27.3, 23.5, 8, 21, 6.1, 2.9, 1, 3, 4, 0, 1.6, 0, 2]),
-    (2, 9): ("KST X06 HV", [1, 16.6, 20, 7, 11.9, 5, 2.7, 1, 4, 0, 0, 2, 0, 2]),
-    (2, 10): ("KST X06H HV", [2, 16.6, 20, 7, 8.9, 5, 2.7, 1, 3, 4, 0, 1.6, 0, 2]),
-    (2, 11): ("KST X06N HV", [0, 16.6, 20, 7, 11.9, 5, 2.7, 0, 0, 0, 0, 0, 0, 2]),
-    (2, 12): ("KST HS08B HV", [1, 25.3, 23.5, 8, 19, 6.11, 3.2, 1, 3, 0, 0, 2, 0, 2]),
-    (2, 13): ("KST HS08A HV", [2, 25.3, 23.5, 8, 19, 6.11, 3.2, 1, 3, 4, 0, 1.6, 0, 2]),
-    (2, 14): ("KST A08N", [0, 19.0, 23.5, 8, 12.9, 5.85, 2.7, 0, 0, 0, 0, 0, 0, 2]),
-    (2, 15): ("KST A08", [1, 19.0, 23.5, 8, 12.9, 5.85, 2.7, 1, 3, 0, 0, 2, 0, 2]),
-    (2, 16): ("KST A08H", [2, 19.0, 23.5, 8, 12.9, 5.85, 2.7, 1, 3, 4, 0, 2, 0, 2]),
-    (3, 0): ("Emax ES3352", [1, 25.88, 23.17, 9.3, 17.25, 4.47, 3.4, 2.0, 4.6, 0, 0, 2.0, 2.6, 2]),
-    (3, 1): ("Emax ES08MDII", [1, 24, 23.85, 11.8, 15, 5.42, 3.4, 1.65, 4.16, 0, 0, 2.0, 1, 2]),
-    (4, 0): ("TowerPro MG90D 15g", [1, 28.5, 22.6, 12, 19.8, 6.0, 4, 2.25, 4.45, 0, 0, 1.6, 1, 2.5]),
-    (5, 0): ("KingMax CLS0911W", [3, 35.5, 30, 10, 27.25, 6.5, 3.2, 2.0, 6, 8, 10.0, 3, 14.0, 2.5]),
-    (5, 1): ("KingMax CLS0612W", [3, 30, 30, 10, 22, 6.5, 3.2, 2.0, 6, 8, 10.0, 3, 8.5, 2.5]),
-    (5, 2): ("KingMax C507", [2, 23.4, 23.5, 8, 15.1, 5.9, 2.7, 1.5, 3, 4.7, 3.3, 1.8, 0, 2]),
-    (6, 0): ("GDW DS1906-A", [2, 23.5, 23.5, 8, 15.5, 5.4, 3.2, 1.1, 3, 3.8, 3.5, 1.5, 0, 2]),
-    (6, 1): ("GDW DS1906-B", [1, 23.5, 23.5, 8, 15.5, 5.4, 3.2, 1.1, 3, 0, 0, 1.5, 0, 2]),
-}
 
-# id: ("nom", [d_interne, D_externe, epaisseur])
-BEARINGS = {
-    0: ("MR52ZZ L-520ZZ", [2, 5, 2.5]),
-    1: ("682XZZ", [2.5, 6, 2.6]),
-    2: ("MR63ZZ L-630ZZ", [3, 6, 2.5]),
-    3: ("MR83ZZ", [3, 8, 3]),
-    4: ("MR93ZZ", [3, 9, 4]),
-    5: ("MR84ZZ", [4, 8, 3]),
-    6: ("MR85ZZ", [5, 8, 2.5]),
-    7: ("MR95ZZ", [5, 9, 3]),
-}
+def scad_table(pattern):
+    """"/* <pattern> - name */ [ values ]" entries of the scad file: [[ids..., name, values...], ...]"""
+    with open(scad_file(), encoding="utf-8") as f:
+        found = re.findall(r"/\*\s*%s\s*-\s*(.*?)\s*\*/\s*,?\s*\[([^\]]*)\]" % pattern, f.read())
+    return [[int(i) for i in ids] + [name] + [float(v) for v in vals.split(",")] for *ids, name, vals in found]
 
-# Inserts filetés Ruthex (source : tableau « Größe » du fabricant)
-#   id: ("nom", [d1, d2, d3, L, W])   - id 0 réservé = pas d'insert
-#   d1 = Ø extérieur de l'insert, d2 = Ø de perçage, d3 = Ø d3 du plan, L = longueur, W = valeur W du tableau
+
+# Ruthex threaded inserts (source: manufacturer size table)
+#   id: ("name", [d1, d2, d3, L, W])   - id 0 is reserved = no insert
+#   d1 = insert outer dia, d2 = drilling dia, d3 = dia d3 of the drawing, L = length, W = W value of the table
 RUTHEX = {
-    0: ("Aucun (pas d'insert)", [0, 0, 0, 0, 0]),
+    0: ("None (no insert)", [0, 0, 0, 0, 0]),
     1: ("M2 / #2-56", [3.6, 3.1, 3.2, 4.0, 1.3]),
     2: ("#4-40 Short", [4.6, 3.9, 4.0, 3.56, 1.6]),
     3: ("M2.5", [4.6, 3.9, 4.0, 5.7, 1.6]),
@@ -121,58 +84,58 @@ RUTHEX = {
 SERVO_COLUMNS = ["LEG_FORMAT", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M"]
 
 # ----------------------------------------------------------------------------
-# Paramètres de configuration (équivalent de configuration.scad)
-#   (alias, valeur, description)   - un tuple à 1 élément = titre de section
+# Configuration (same as configuration.scad)
+#   (alias, value, description)   - 1-element tuple = section title
 # ----------------------------------------------------------------------------
 CONFIG = [
-    ("Servo et roulement",),
-    ("servo_brand", 5, "Marque du servo (voir feuille Servos, colonne A)"),
-    ("servo_index", 0, "Numéro du servo dans la marque (feuille Servos, colonne B)"),
-    ("bearing_id", 1, "Id du roulement (feuille Bearings, colonne A)"),
+    ("Servo and bearing",),
+    ("servo_brand", 5, "Servo brand (see Servos sheet, column A)"),
+    ("servo_index", 0, "Servo number within the brand (Servos sheet, column B)"),
+    ("bearing_id", 1, "Bearing id (Bearings sheet, column A)"),
 
-    ("Oreilles (ears)",),
-    ("ear_support_screw", 1, "LEG_FORMAT=1 : bloc en L vissé. 0=aucun blocage z (sangle) 1=encoche centrale 2=vis dans l'oreille 3=1+2"),
-    ("ear_support_screwhead", 3, "Si ear_support_screw=2 : diamètre de la tête de vis"),
-    ("z_axis_servo_cover", 1, "Si ear_support_screw=0 : fabrique un couvercle de servo (0/1)"),
-    ("ruthex_id", 0, "Insert Ruthex à presser dans les oreilles : id de la feuille Ruthex. 0 = pas d'insert"),
-    ("ruthex_extra_depth", 0.0, "Matière en plus de la longueur L de l'insert, sous l'insert (mm). Le cadre est épaissi sous les oreilles pour atteindre L + cette valeur"),
+    ("Ears",),
+    ("ear_support_screw", 1, "LEG_FORMAT=1: screwed L-shaped block. 0=no z-axis locking (strap) 1=central notch 2=screws in servo ear 3=1+2"),
+    ("ear_support_screwhead", 3, "If ear_support_screw=2: screw head diameter"),
+    ("z_axis_servo_cover", 1, "If ear_support_screw=0: make a servo cover (0/1)"),
+    ("ruthex_id", 0, "Ruthex insert to press in the ears: id of the Ruthex sheet. 0 = no insert"),
+    ("ruthex_extra_depth", 0.0, "Extra material below the insert, added to its length L (mm). The frame is thickened under the ears to reach L + this value"),
 
-    ("Palonnier (servo arm)",),
-    ("arm_thickness", 0.5, "Épaisseur ajoutée du palonnier entre la tête de vis et l'engrenage (mm)"),
-    ("arm_screw_head_dia", 4.4, "Diamètre de la tête de vis du palonnier (utile si with_bearing)"),
+    ("Servo arm",),
+    ("arm_thickness", 0.5, "Added thickness of the servo arm between the screw head and the gear (mm)"),
+    ("arm_screw_head_dia", 4.4, "Arm screw head diameter (needed if with_bearing)"),
 
-    ("Cadre (frame)",),
-    ("frame_thickness", 2.25, "Épaisseur du cadre (mm)"),
-    ("frame_extra_width", 1.5, "Largeur supplémentaire du cadre (mm)"),
-    ("frame_arm_clearance", 5.0, "Dégagement entre le haut du palonnier et le début du cadre (définit la longueur de vis)"),
-    ("frame_mode_light", 1, "0 = cadre plein, 1 = cadre ajouré (plus léger, meilleur collage)"),
+    ("Frame",),
+    ("frame_thickness", 2.25, "Frame thickness (mm)"),
+    ("frame_extra_width", 1.5, "Extra width of the frame (mm)"),
+    ("frame_arm_clearance", 5.0, "Clearance between the servo arm top and the start of the frame (defines the screw length)"),
+    ("frame_mode_light", 1, "0 = solid frame, 1 = holes in frame (lighter, better gluing)"),
 
-    ("Roulement (bearing)",),
-    ("with_bearing", 1, "0=sans 1=avec roulement à droite 2=à gauche 3=des deux côtés"),
+    ("Bearing",),
+    ("with_bearing", 1, "0=none 1=right 2=left 3=both sides"),
 
-    ("Boîtier (boxed)",),
-    ("with_boxed", 0, "0 = sans boîtier, 1 = avec boîtier"),
-    ("boxed_w", 50, "Largeur du boîtier (mm)"),
-    ("boxed_l", 50, "Longueur du boîtier (mm)"),
-    ("boxed_h", 18, "Hauteur du boîtier (mm)"),
-    ("boxed_thickness", 0.8, "Épaisseur des parois du boîtier (mm)"),
-    ("boxed_light", 2, "0 = plein, >0 = encoches verticales (valeur = largeur de l'encoche)"),
+    ("Box",),
+    ("with_boxed", 0, "0 = no box, 1 = with box"),
+    ("boxed_w", 50, "Box width (mm)"),
+    ("boxed_l", 50, "Box length (mm)"),
+    ("boxed_h", 18, "Box height (mm)"),
+    ("boxed_thickness", 0.8, "Box wall thickness (mm)"),
+    ("boxed_light", 2, "0 = solid, >0 = vertical notches (value = notch width)"),
 
-    ("Divers (misc)",),
-    ("minkowski_rounded", 1.5, "Rayon d'arrondi du cadre (équivalent de la sphère de Minkowski)"),
-    ("fn_segments", 150, "$fn : segments des cercles. Sert à la finesse du maillage à l'export STL"),
+    ("Misc",),
+    ("minkowski_rounded", 1.5, "Frame rounding radius (same as the Minkowski sphere)"),
+    ("fn_segments", 150, "$fn: circle segments, sets the mesh quality of the STL export"),
 ]
 
 
 def _num(v):
-    """Convertit une valeur de cellule FreeCAD (float, int, Quantity) en nombre."""
+    """Convert a FreeCAD cell value (float, int, Quantity) to a number."""
     if hasattr(v, "Value"):
         v = v.Value
     return v
 
 
 def sget(sheet, ref, default=None):
-    """Lit une cellule ou un alias ; renvoie default si vide."""
+    """Read a cell or an alias; return default if empty."""
     try:
         return _num(sheet.get(ref))
     except Exception:
@@ -180,14 +143,14 @@ def sget(sheet, ref, default=None):
 
 
 def _text(s):
-    return "'" + str(s)  # le ' force le type texte dans une cellule
+    return "'" + str(s)  # the ' forces the text type in a cell
 
 
 def create_config_sheet(doc):
     sh = doc.addObject("Spreadsheet::Sheet", "Config")
     sh.Label = "Config"
-    sh.set("A1", _text("Paramètre"))
-    sh.set("B1", _text("Valeur"))
+    sh.set("A1", _text("Parameter"))
+    sh.set("B1", _text("Value"))
     sh.set("C1", _text("Description"))
     r = 2
     for item in CONFIG:
@@ -210,113 +173,63 @@ def create_config_sheet(doc):
     return sh
 
 
-def create_servos_sheet(doc):
-    sh = doc.addObject("Spreadsheet::Sheet", "Servos")
-    sh.Label = "Servos"
-    heads = ["Marque", "Index", "Nom"] + SERVO_COLUMNS
-    for c, h in enumerate(heads):
-        sh.set("%s1" % _col(c), _text(h))
-    sh.setStyle("A1:Q1", "bold", "add")
-    r = 2
-    for (b, i), (name, vals) in sorted(SERVOS.items()):
-        sh.set("A%d" % r, str(b))
-        sh.set("B%d" % r, str(i))
-        sh.set("C%d" % r, _text(name))
-        for c, v in enumerate(vals):
-            sh.set("%s%d" % (_col(3 + c), r), str(v))
-        r += 1
-    sh.setColumnWidth("C", 300)
+def create_table_sheet(doc, name, heads, rows, name_width):
+    """Database sheet: a header row, then one row per item."""
+    sh = doc.addObject("Spreadsheet::Sheet", name)
+    sh.Label = name
+    for r, row in enumerate([heads] + rows, 1):
+        for c, v in enumerate(row):
+            sh.set("%s%d" % (_col(c), r), _text(v) if isinstance(v, str) else str(v))
+    sh.setStyle("A1:%s1" % _col(len(heads) - 1), "bold", "add")
+    sh.setColumnWidth(_col(heads.index("Name")), name_width)
     return sh
+
+
+def create_servos_sheet(doc):
+    return create_table_sheet(doc, "Servos", ["Brand", "Index", "Name"] + SERVO_COLUMNS,
+                              scad_table(r"Servo #(\d+),(\d+)"), 300)
 
 
 def create_bearings_sheet(doc):
-    sh = doc.addObject("Spreadsheet::Sheet", "Bearings")
-    sh.Label = "Bearings"
-    for c, h in enumerate(["Id", "Nom", "d (interne)", "D (externe)", "B (épaisseur)"]):
-        sh.set("%s1" % _col(c), _text(h))
-    sh.setStyle("A1:E1", "bold", "add")
-    r = 2
-    for i, (name, vals) in sorted(BEARINGS.items()):
-        sh.set("A%d" % r, str(i))
-        sh.set("B%d" % r, _text(name))
-        for c, v in enumerate(vals):
-            sh.set("%s%d" % (_col(2 + c), r), str(v))
-        r += 1
-    sh.setColumnWidth("B", 200)
-    return sh
+    return create_table_sheet(doc, "Bearings", ["Id", "Name", "d (inner)", "D (outer)", "B (thickness)"],
+                              scad_table(r"#(\d+)"), 200)
 
 
 def create_ruthex_sheet(doc):
-    sh = doc.addObject("Spreadsheet::Sheet", "Ruthex")
-    sh.Label = "Ruthex"
-    for c, h in enumerate(["Id", "Nom", "d1 (ext.)", "d2 (perçage)", "d3", "L (longueur)", "W"]):
-        sh.set("%s1" % _col(c), _text(h))
-    sh.setStyle("A1:G1", "bold", "add")
-    r = 2
-    for i, (name, vals) in sorted(RUTHEX.items()):
-        sh.set("A%d" % r, str(i))
-        sh.set("B%d" % r, _text(name))
-        for c, v in enumerate(vals):
-            sh.set("%s%d" % (_col(2 + c), r), str(v))
-        r += 1
-    sh.setColumnWidth("B", 220)
-    return sh
+    return create_table_sheet(doc, "Ruthex", ["Id", "Name", "d1 (outer)", "d2 (drilling)", "d3", "L (length)", "W"],
+                              [[i, name] + vals for i, (name, vals) in sorted(RUTHEX.items())], 220)
 
 
 def _col(c):
     return "ABCDEFGHIJKLMNOPQRSTUVWXYZ"[c]
 
 
+def find_row(sheet, keys, count, error):
+    """Find the row whose first columns equal keys; return the count values after the name."""
+    r = 2
+    while sget(sheet, "A%d" % r) is not None:  # stops at the first empty row
+        if all(int(sget(sheet, "%s%d" % (_col(c), r), -1)) == k for c, k in enumerate(keys)):
+            return [sget(sheet, "%s%d" % (_col(len(keys) + 1 + c), r), 0) for c in range(count)]
+        r += 1
+    raise ValueError("%s in the %s sheet" % (error, sheet.Name))
+
+
 def read_inputs(config_sheet, servos_sheet, bearings_sheet, ruthex_sheet=None):
-    """Lit les feuilles et renvoie (cfg, servo, bearing, ruthex). ruthex = None si ruthex_id = 0."""
-    cfg = {}
-    for item in CONFIG:
-        if len(item) == 3:
-            cfg[item[0]] = sget(config_sheet, item[0], item[1])
-
-    brand, index = int(cfg["servo_brand"]), int(cfg["servo_index"])
-    servo = None
-    for r in range(2, 400):
-        b = sget(servos_sheet, "A%d" % r)
-        if b is None:
-            break
-        if int(b) == brand and int(sget(servos_sheet, "B%d" % r)) == index:
-            servo = [sget(servos_sheet, "%s%d" % (_col(3 + c), r), 0) for c in range(14)]
-            break
-    if servo is None:
-        raise ValueError("Servo introuvable (marque %d, index %d) dans la feuille Servos" % (brand, index))
-
-    bid = int(cfg["bearing_id"])
-    bearing = None
-    for r in range(2, 100):
-        b = sget(bearings_sheet, "A%d" % r)
-        if b is None:
-            break
-        if int(b) == bid:
-            bearing = [sget(bearings_sheet, "%s%d" % (_col(2 + c), r), 0) for c in range(3)]
-            break
-    if bearing is None:
-        raise ValueError("Roulement introuvable (id %d) dans la feuille Bearings" % bid)
-
-    ruthex = None
-    rid = int(cfg.get("ruthex_id", 0) or 0)
-    if rid != 0:
-        if ruthex_sheet is None:
-            raise ValueError("Feuille Ruthex absente : relancez la macro pour la créer")
-        for r in range(2, 100):
-            b = sget(ruthex_sheet, "A%d" % r)
-            if b is None:
-                break
-            if int(b) == rid:
-                ruthex = [sget(ruthex_sheet, "%s%d" % (_col(2 + c), r), 0) for c in range(5)]
-                break
-        if ruthex is None:
-            raise ValueError("Ruthex introuvable (id %d) dans la feuille Ruthex" % rid)
+    """Read the sheets and return (cfg, servo, bearing, ruthex). ruthex = None if ruthex_id = 0."""
+    cfg = {item[0]: sget(config_sheet, item[0], item[1]) for item in CONFIG if len(item) == 3}
+    brand, index, bid = int(cfg["servo_brand"]), int(cfg["servo_index"]), int(cfg["bearing_id"])
+    servo = find_row(servos_sheet, (brand, index), len(SERVO_COLUMNS),
+                     "Servo not found (brand %d, index %d)" % (brand, index))
+    bearing = find_row(bearings_sheet, (bid,), 3, "Bearing not found (id %d)" % bid)
+    rid = int(cfg["ruthex_id"] or 0)
+    if rid and ruthex_sheet is None:
+        raise ValueError("Missing Ruthex sheet: run the macro again to create it")
+    ruthex = find_row(ruthex_sheet, (rid,), 5, "Ruthex not found (id %d)" % rid) if rid else None
     return cfg, servo, bearing, ruthex
 
 
 # ----------------------------------------------------------------------------
-# Primitives géométriques (équivalents des primitives OpenSCAD)
+# Geometric primitives (same as the OpenSCAD ones)
 # ----------------------------------------------------------------------------
 def T(s, x=0.0, y=0.0, z=0.0):
     """translate([x,y,z])"""
@@ -328,7 +241,7 @@ def T(s, x=0.0, y=0.0, z=0.0):
 
 
 def R(s, rx=0.0, ry=0.0, rz=0.0):
-    """rotate([rx,ry,rz]) : X puis Y puis Z, comme OpenSCAD."""
+    """rotate([rx,ry,rz]) : X then Y then Z, like OpenSCAD."""
     if s is None:
         return None
     s = s.copy()
@@ -343,24 +256,24 @@ def R(s, rx=0.0, ry=0.0, rz=0.0):
 
 
 def box(sx, sy, sz):
-    """cube([sx,sy,sz], center=true) ; une dimension nulle donne « rien », comme OpenSCAD."""
+    """cube([sx,sy,sz], center=true); a null dimension gives nothing, like OpenSCAD."""
     if min(sx, sy, sz) <= 1e-9:
         return None
     return Part.makeBox(sx, sy, sz, V(-sx / 2.0, -sy / 2.0, -sz / 2.0))
 
 
 def cyl(r, h):
-    """cylinder(r=r, h=h, center=true), axe Z"""
+    """cylinder(r=r, h=h, center=true), Z axis"""
     return Part.makeCylinder(r, h, V(0, 0, -h / 2.0), V(0, 0, 1))
 
 
 def cone(r1, r2, h):
-    """cylinder(r1=r1, r2=r2, h=h, center=true), axe Z"""
+    """cylinder(r1=r1, r2=r2, h=h, center=true), Z axis"""
     return Part.makeCone(r1, r2, h, V(0, 0, -h / 2.0), V(0, 0, 1))
 
 
 def ecyl(rx, ry, h):
-    """scale([rx,ry,1]) cylinder(r=1, h=h, center=true) : cylindre elliptique, axe Z"""
+    """scale([rx,ry,1]) cylinder(r=1, h=h, center=true): elliptic cylinder, Z axis"""
     if abs(rx - ry) < 1e-9:
         return cyl(rx, h)
     swap = ry > rx
@@ -383,7 +296,7 @@ def prism(pts, h):
 
 def rbox(sx, sy, sz, r):
     """minkowski() { cube([sx,sy,sz], center=true); sphere(r); }
-    = boîte de (sx+2r, sy+2r, sz+2r) dont toutes les arêtes sont arrondies au rayon r."""
+    = (sx+2r, sy+2r, sz+2r) box with all edges rounded to radius r."""
     b = box(sx + 2 * r, sy + 2 * r, sz + 2 * r)
     if r > 1e-9:
         b = b.makeFillet(r, b.Edges)
@@ -435,7 +348,7 @@ def I(a, b):
 
 
 def grow(s, d):
-    """Approximation de minkowski() avec une petite sphère de rayon d (offset arrondi)."""
+    """Approximation of minkowski() with a small sphere of radius d (rounded offset)."""
     try:
         g = s.makeOffsetShape(d, 1e-4)
         if g.isValid() and g.Volume > s.Volume:
@@ -446,7 +359,7 @@ def grow(s, d):
 
 
 def frange(start, step, stop):
-    """[start:step:stop] d'OpenSCAD (borne incluse à epsilon près)."""
+    """OpenSCAD [start:step:stop] (stop included)."""
     if step <= 0:
         return []
     n = int(math.floor((stop - start) / step + 1e-9))
@@ -462,10 +375,10 @@ def _warn(t):
 
 
 # ----------------------------------------------------------------------------
-# Géométrie : traduction module par module de servo-frame.scad
+# Geometry: module by module translation of servo-frame.scad
 # ----------------------------------------------------------------------------
 def make_parts(cfg, servo, bearing, which=PART_NAMES, ruthex=None):
-    """Construit les pièces demandées. Renvoie {nom: Part.Shape ou None}."""
+    """Build the requested parts. Return {name: Part.Shape or None}."""
 
     # --- configuration.scad -------------------------------------------------
     ear_support_screw = int(round(cfg["ear_support_screw"]))
@@ -489,7 +402,7 @@ def make_parts(cfg, servo, bearing, which=PART_NAMES, ruthex=None):
     ruthex_id = int(round(cfg.get("ruthex_id", 0) or 0))
     ruthex_extra_depth = cfg.get("ruthex_extra_depth", 0) or 0
 
-    # --- Processing (variables internes) ---------------------------------------
+    # --- Processing (internal variables) ---------------------------------------
     legformat = int(servo[0])
     s_h = servo[1] + .3
     s_w = servo[2] + .3
@@ -615,72 +528,72 @@ def make_parts(cfg, servo, bearing, which=PART_NAMES, ruthex=None):
             return T(d, 0, -s_h / 2.0 - frame_extra_width - s_ear_w * 3 - 10, -s_t / 2.0)
         return None
 
-    # ------------------------------------------------------- trous Ruthex
+    # ------------------------------------------------------- Ruthex holes
     def ruthex_active(quiet=True):
-        """Ruthex actif ? Pas d'insert (id 0), servo sans oreilles, ou format 1 avec bloc en L : non."""
+        """False without insert (id 0), for servos without ears, or format 1 with the L-shaped block."""
         if not ruthex_id or ruthex is None:
             return False
         if legformat == 0:
             if not quiet:
-                _warn("ruthex_id=%d ignoré : ce servo n'a pas d'oreilles (LEG_FORMAT 0)" % ruthex_id)
+                _warn("ruthex_id=%d ignored: this servo has no ears (LEG_FORMAT 0)" % ruthex_id)
             return False
         if legformat == 1 and _ear_support_screw:
             if not quiet:
-                _warn("ruthex_id=%d ignoré : en LEG_FORMAT 1, l'espace sous l'oreille est occupé par le "
-                      "bloc en L (ear_support_screw>0). Mettez ear_support_screw=0 pour utiliser un Ruthex." % ruthex_id)
+                _warn("ruthex_id=%d ignored: with LEG_FORMAT 1, the space under the ear is used by the "
+                      "L-shaped block (ear_support_screw>0). Set ear_support_screw=0 to use a Ruthex insert." % ruthex_id)
             return False
         return True
 
     def ruthex_pads():
-        """Épaissit le cadre sous chaque oreille pour que l'insert (longueur L) tienne en entier.
-        Matière disponible sous le siège de l'oreille :
-          - LEG_FORMAT 2 et 3 : (s_t - s_ear_t)/2 vers -Z ; on ajoute un bloc sous le cadre si L est plus grand
-          - LEG_FORMAT 1      : presque rien vers -Y ; on ajoute un bloc de longueur L sous l'oreille"""
+        """Thicken the frame under each ear so that the whole insert (length L) fits.
+        Material available under the ear seat:
+          - LEG_FORMAT 2 and 3: (s_t - s_ear_t)/2 towards -Z; a block is added below the frame if L is larger
+          - LEG_FORMAT 1:       almost nothing towards -Y; a block of length L is added under the ear"""
         if not ruthex_active():
             return None
-        Lins = ruthex[3] + ruthex_extra_depth        # profondeur de matière voulue
-        m = ruthex[2] + 0.2 + 2.4                    # largeur mini autour du trou (paroi 1.2 mm)
-        xlo = s_w / 2.0                              # côté corps du servo
+        Lins = ruthex[3] + ruthex_extra_depth        # wanted material depth
+        m = ruthex[2] + 0.2 + 2.4                    # minimum width around the hole (1.2 mm wall)
+        xlo = s_w / 2.0                              # servo body side
         xhi = max(s_w / 2.0 + s_ear_w + frame_extra_width / 2.0, s_w / 2.0 + s_ear_w / 2.0 + m / 2.0)
         pads = []
         if legformat == 1:
-            y_top = s_h_ear - s_h / 2.0              # siège de l'oreille (face vers -Y)
+            y_top = s_h_ear - s_h / 2.0              # ear seat (facing -Y)
             for sx in (-1, 1):
                 pads.append(T(box(xhi - xlo, Lins, s_t), sx * (xlo + xhi) / 2.0, y_top - Lins / 2.0, 0))
-            _msg("Ruthex : bloc de %.2f mm sous chaque oreille (axe Y)" % Lins)
+            _msg("Ruthex: %.2f mm block under each ear (Y axis)" % Lins)
         else:
-            avail = (s_t - s_ear_t) / 2.0            # matière actuelle sous le siège de l'oreille
+            avail = (s_t - s_ear_t) / 2.0            # current material under the ear seat
             need = Lins - avail
             if need < 0.1:
-                _msg("Ruthex : épaisseur suffisante (%.2f mm disponibles pour %.2f mm)" % (avail, Lins))
+                _msg("Ruthex: thick enough (%.2f mm available for %.2f mm)" % (avail, Lins))
                 return None
-            z_top = -s_t / 2.0 + 0.5                 # recouvrement avec le cadre existant
+            z_top = -s_t / 2.0 + 0.5                 # overlap with the existing frame
             z_bot = -s_t / 2.0 - need
             hz = z_top - z_bot
             ey = s_h_ear - s_h / 2.0 + s_ear_h / 2.0
             sy = max(s_ear_h + 2, m)
             for sx in (-1, 1):
                 pads.append(T(box(xhi - xlo, sy, hz), sx * (xlo + xhi) / 2.0, ey, (z_top + z_bot) / 2.0))
-            if legformat == 3:                       # oreille arrière
+            if legformat == 3:                       # back ear
                 pads.append(T(box(max(s_ear_h_third + 2, m), max(s_ear_w + 2, m), hz),
                               0, -s_h / 2.0 - s_ear_w / 2.0, (z_top + z_bot) / 2.0))
-            _msg("Ruthex : cadre épaissi de %.2f mm sous les oreilles (L=%.2f, disponible=%.2f)" % (need, Lins, avail))
+            _msg("Ruthex: frame thickened by %.2f mm under the ears (L=%.2f, available=%.2f)" % (need, Lins, avail))
         return U(pads)
 
     def ruthex_holes():
-        """Trous traversants Ø (d3 + 0,2) au centre de chaque oreille, pour presser un insert Ruthex.
-        L'axe suit celui de la vis d'oreille du servo :
-          - LEG_FORMAT 1 (oreilles à plat dans le plan XZ) : axe Y
-          - LEG_FORMAT 2 et 3 (oreilles minces en Z)        : axe Z
-        et, en format 3, un trou supplémentaire dans l'oreille arrière."""
+        """Through holes, dia (d3 + 0.2), at the center of each ear, to press a Ruthex insert.
+        Same axis as the servo ear screw:
+          - LEG_FORMAT 1 (ears flat in the XZ plane): Y axis
+          - LEG_FORMAT 2 and 3 (ears thin along Z):   Z axis
+        and, for format 3, one more hole in the back ear."""
         if not ruthex_active(quiet=False):
             return None
-        r = (ruthex[2] + 0.2) / 2.0   # d3 + 0.2 mm de jeu
+        r = (ruthex[2] + 0.2) / 2.0   # d3 + 0.2 mm clearance
         L = 100.0
         holes = []
         if legformat == 1:
-            y_top = s_h_ear - s_h / 2.0                       # face inférieure de l'oreille
-            y_hi = y_top + s_ear_t + s_t / 2.0 + 1            # au-dessus du support qui enserre l'oreille
+            y_top = s_h_ear - s_h / 2.0                       # lower face of the ear
+            y_hi = y_top + s_ear_t + s_t / 2.0 + 1            # above the support holding the ear
             y_lo = y_top - L
             for sx in (-1, 1):
                 x = sx * (s_w / 2.0 + s_ear_w / 2.0)
@@ -691,9 +604,9 @@ def make_parts(cfg, servo, bearing, which=PART_NAMES, ruthex=None):
             ey = s_h_ear - s_h / 2.0 + s_ear_h / 2.0
             for sx in (-1, 1):
                 holes.append(T(cyl(r, L), sx * (s_w / 2.0 + s_ear_w / 2.0), ey, zc))
-            if legformat == 3:   # oreille arrière
+            if legformat == 3:   # back ear
                 holes.append(T(cyl(r, L), 0, -s_h / 2.0 - s_ear_w / 2.0, zc))
-        _msg("Ruthex %d : trous traversants Ø%.2f mm (d3 + 0.2), %d trou(s)" % (ruthex_id, 2 * r, len(holes)))
+        _msg("Ruthex %d: through holes dia %.2f mm (d3 + 0.2), %d hole(s)" % (ruthex_id, 2 * r, len(holes)))
         return U(holes)
 
     # ---------------------------------------------------- ear support screw
@@ -716,8 +629,8 @@ def make_parts(cfg, servo, bearing, which=PART_NAMES, ruthex=None):
             c = cyl(dia / 2.0, (s_ear_t - .2) * 2)
             if not s_ear_isnotch:
                 c = D(c, R(T(box(1000, 1000, 1000), 0, 0, 500 + (s_ear_t + dia) / 4.0), 55, 0, 0))
-            # minkowski(A+B, sphere(0.2)) = minkowski(A) + minkowski(B) : on arrondit chaque
-            # composant séparément (plus fiable qu'un offset sur l'union).
+            # minkowski(A+B, sphere(0.2)) = minkowski(A) + minkowski(B) : each component is
+            # rounded separately (more reliable than an offset of the union).
             pin = grow(R(c, 90, 0, 0), 0.2)
             if s_ear_isnotch:  # With central notch
                 pin = U(pin, grow(T(box(dia, (s_ear_t - .2) * 2, s_ear_w / 2.0), 0, 0, -s_ear_w / 4.0), 0.2))
@@ -844,7 +757,7 @@ def make_parts(cfg, servo, bearing, which=PART_NAMES, ruthex=None):
                       0, 0, 100 + r / 2.0 - boxed_h / 2.0 + frame_thickness)
             tools = [inner]
             if boxed_light:
-                # ne jamais entamer le fond du boîtier
+                # never cut the box floor
                 n_top = frame_thickness
                 n_bot = max(n_top - s_t, frame_thickness - boxed_h / 2.0)
                 n_h, n_z = n_top - n_bot, (n_top + n_bot) / 2.0
@@ -949,10 +862,10 @@ def make_parts(cfg, servo, bearing, which=PART_NAMES, ruthex=None):
 
 
 # ----------------------------------------------------------------------------
-# Objets FreeCAD liés aux feuilles (recalcul automatique)
+# FreeCAD objects linked to the sheets (automatic recompute)
 # ----------------------------------------------------------------------------
 def _wrap_shape(shp):
-    """Évite que la Placement de la forme devienne celle de l'objet."""
+    """Keep the shape Placement from becoming the object one."""
     if shp is None:
         return Part.Shape()
     if not shp.Placement.isIdentity():
@@ -961,13 +874,13 @@ def _wrap_shape(shp):
 
 
 class ServoPartProxy:
-    """Part::FeaturePython : une pièce, recalculée quand une feuille change."""
+    """Part::FeaturePython: one part, recomputed when a sheet changes."""
 
     def __init__(self, obj, part, sheets):
         if "PartName" not in obj.PropertiesList:
-            obj.addProperty("App::PropertyString", "PartName", "ServoFrame", "Pièce générée")
+            obj.addProperty("App::PropertyString", "PartName", "ServoFrame", "Generated part")
             obj.addProperty("App::PropertyLinkList", "Sheets", "ServoFrame",
-                            "Feuilles Config, Servos, Bearings, Ruthex")
+                            "Config, Servos, Bearings, Ruthex sheets")
         obj.PartName = part
         obj.Sheets = sheets
         obj.setEditorMode("PartName", 1)
@@ -988,7 +901,7 @@ class ServoPartProxy:
 
 
 def build(doc=None):
-    """Crée (ou met à jour) le document : 3 feuilles + 5 pièces."""
+    """Create (or update) the document: 4 sheets + 5 parts."""
     if doc is None:
         doc = FreeCAD.ActiveDocument or FreeCAD.newDocument("WingServoFrame")
 
@@ -996,7 +909,7 @@ def build(doc=None):
     servos = doc.getObject("Servos") or create_servos_sheet(doc)
     bearings = doc.getObject("Bearings") or create_bearings_sheet(doc)
     ruthex = doc.getObject("Ruthex") or create_ruthex_sheet(doc)
-    doc.recompute()  # évalue les feuilles avant les pièces
+    doc.recompute()  # evaluate the sheets before the parts
 
     sheets = [cfg, servos, bearings, ruthex]
     for name in PART_NAMES:
@@ -1007,7 +920,7 @@ def build(doc=None):
             if FreeCAD.GuiUp:
                 obj.ViewObject.Proxy = 0
         elif not isinstance(getattr(obj, "Proxy", None), ServoPartProxy):
-            ServoPartProxy(obj, name, sheets)  # macro relancée sur un document rouvert
+            ServoPartProxy(obj, name, sheets)  # macro run again on a reopened document
         else:
             obj.Sheets = sheets
         obj.touch()
@@ -1024,8 +937,7 @@ def build(doc=None):
 
 
 def export_stl(folder, doc=None):
-    """Exporte chaque pièce en STL. Le maillage utilise fn_segments ($fn) de la feuille Config."""
-    import os
+    """Export each part to STL. The mesh uses fn_segments ($fn) of the Config sheet."""
     import MeshPart
     doc = doc or FreeCAD.ActiveDocument
     fn = int(sget(doc.getObject("Config"), "fn_segments", 100))
@@ -1038,7 +950,7 @@ def export_stl(folder, doc=None):
                                       AngularDeflection=ang, Relative=False)
         path = os.path.join(folder, name + ".stl")
         mesh.write(path)
-        _msg("STL : " + path)
+        _msg("STL: " + path)
 
 
 build()

@@ -1,251 +1,250 @@
-# Wing Servo Frame pour FreeCAD
+# Wing Servo Frame for FreeCAD
 
-🇫🇷 Français · [🇬🇧 English](README.en.md)
+A FreeCAD macro that generates a **servo frame** for model aircraft wings, with a bearing support on the servo arm axis, retaining ears, a cover, an optional box and a seat for threaded **Ruthex** inserts.
 
-Macro FreeCAD qui génère un **cadre de servo** (« servo frame ») pour aile, avec support de roulement sur l'axe du palonnier, oreilles de maintien, couvercle, boîtier optionnel et logement pour inserts filetés **Ruthex**.
+All settings live in a FreeCAD spreadsheet: change a value, recompute, and the parts regenerate.
 
-Tous les réglages se font dans une feuille de calcul FreeCAD : vous modifiez une valeur, vous recalculez, les pièces se régénèrent.
+This is a Python/FreeCAD conversion of the OpenSCAD project `servo-frame.scad` by Guillaume F. (GPL license). The parameters of his `configuration.scad` are found in the `Config` sheet.
 
-C'est une conversion en Python/FreeCAD du projet OpenSCAD `servo-frame.scad` de Guillaume F. (licence GPL). Les paramètres de son `configuration.scad` sont repris dans la feuille `Config`.
-
-## Sommaire
+## Contents
 
 1. [Installation](#1-installation)
-2. [Utilisation](#2-utilisation)
-3. [Les pièces produites](#3-les-pièces-produites)
-4. [Paramètres de la feuille Config](#4-paramètres-de-la-feuille-config)
-5. [Les bases de données : Servos, Bearings, Ruthex](#5-les-bases-de-données--servos-bearings-ruthex)
-6. [Inserts Ruthex](#6-inserts-ruthex)
-7. [Export STL](#7-export-stl)
-8. [Dépannage](#8-dépannage)
-9. [Compatibilité et crédits](#9-compatibilité-et-crédits)
+2. [Usage](#2-usage)
+3. [Generated parts](#3-generated-parts)
+4. [Config sheet parameters](#4-config-sheet-parameters)
+5. [Databases: Servos, Bearings, Ruthex](#5-databases-servos-bearings-ruthex)
+6. [Ruthex inserts](#6-ruthex-inserts)
+7. [STL export](#7-stl-export)
+8. [Troubleshooting](#8-troubleshooting)
+9. [Compatibility and credits](#9-compatibility-and-credits)
 
 ---
 
 ## 1. Installation
 
-1. Installez [FreeCAD](https://www.freecad.org/downloads.php).
-2. Téléchargez le fichier **`servo_frame_freecad.py`** de ce dépôt (bouton *Download raw file*, ou clonez le dépôt).
-3. Copiez-le dans votre **dossier de macros FreeCAD**. Pour le connaître : *Édition → Préférences → Général → Macro*, champ « Dossier de macros ». Emplacements habituels :
+1. Install [FreeCAD](https://www.freecad.org/downloads.php).
+2. Download **`servo_frame_freecad.py`** and **`servo-frame.scad`** from this repository (or clone it).
+3. Copy both files into your **FreeCAD macro folder**. To find it: *Edit → Preferences → General → Macro*, "Macro path" field. Usual locations:
 
-   | Système | Dossier |
+   | System | Folder |
    |---|---|
    | Windows | `%APPDATA%\FreeCAD\Macro\` |
    | Linux | `~/.local/share/FreeCAD/Macro/` |
    | macOS | `~/Library/Application Support/FreeCAD/Macro/` |
 
-4. Dans FreeCAD, ouvrez *Macro → Macros…* : `servo_frame_freecad` apparaît dans la liste.
+4. In FreeCAD, open *Macro → Macros…*: `servo_frame_freecad` appears in the list.
 
-**Sans installer :** ouvrez simplement le fichier `.py` dans FreeCAD (*Fichier → Ouvrir*), puis lancez *Macro → Exécuter la macro* (Ctrl+F6).
+**Without installing:** clone the repository and open the `.py` file in FreeCAD (*File → Open*), then run *Macro → Execute macro* (Ctrl+F6).
 
-## 2. Utilisation
+## 2. Usage
 
-### Première génération
+### First generation
 
-1. Lancez FreeCAD et créez un document vide (ou ne créez rien : la macro en crée un nommé `WingServoFrame`).
-2. *Macro → Macros…*, sélectionnez `servo_frame_freecad`, cliquez sur **Exécuter**.
-3. La macro crée dans le document :
-   - **4 feuilles de calcul** : `Config` (vos réglages), `Servos`, `Bearings` et `Ruthex` (les bases de données) ;
-   - **5 pièces** (voir [section 3](#3-les-pièces-produites)), déjà disposées côte à côte, prêtes à imprimer.
+1. Start FreeCAD and create an empty document (or create nothing: the macro creates one named `WingServoFrame`).
+2. *Macro → Macros…*, select `servo_frame_freecad`, click **Execute**.
+3. The macro creates in the document:
+   - **4 spreadsheets**: `Config` (your settings), `Servos`, `Bearings` and `Ruthex` (the databases);
+   - **5 parts** (see [section 3](#3-generated-parts)), already laid out side by side, ready to print.
 
-Avec les valeurs par défaut, le servo est un KingMax CLS0911W avec un roulement 682XZZ à droite.
+With the default values, the servo is a KingMax CLS0911W with a 682XZZ bearing on the right.
 
-### Modifier la configuration
+### Changing the configuration
 
-1. Ouvrez la feuille `Config` (double-clic dans l'arbre).
-2. Modifiez les valeurs de la **colonne B** (cellules jaunes). La colonne C décrit chaque paramètre.
-3. Recalculez le document : **Ctrl+R** (bouton *Recalculer*). Les pièces se régénèrent.
+1. Open the `Config` sheet (double-click in the tree).
+2. Edit the values in **column B** (yellow cells). Column C describes each parameter.
+3. Recompute the document: **Ctrl+R** (*Recompute* button). The parts regenerate.
 
-### Messages dans la vue rapport
+### Messages in the report view
 
-Ouvrez *Affichage → Panneaux → Vue rapport* pour lire :
-- la **longueur de vis** conseillée pour le palonnier quand un roulement est utilisé (réglable avec `frame_arm_clearance`) ;
-- les avertissements (repli automatique de `ear_support_screw`, Ruthex ignoré…).
+Open *View → Panels → Report view* to read:
+- the recommended **screw length** for the servo arm when a bearing is used (adjustable with `frame_arm_clearance`);
+- warnings (automatic fallback of `ear_support_screw`, Ruthex ignored…).
 
-### Enregistrer et rouvrir
+### Saving and reopening
 
-Enregistrez le document normalement (`.FCStd`). À la réouverture, les formes sont conservées mais **le recalcul automatique n'est plus actif** : relancez la macro (elle reconnecte les pièces au document existant, sans rien écraser), puis modifiez `Config` comme avant.
+Save the document normally (`.FCStd`). When reopened, the shapes are kept but **automatic recompute is no longer active**: run the macro again (it reconnects the parts to the existing document without overwriting anything), then edit `Config` as before.
 
-## 3. Les pièces produites
+## 3. Generated parts
 
-| Objet | Contenu | Présent quand |
+| Object | Content | Present when |
 |---|---|---|
-| `ServoFrame` | Le cadre principal avec ses oreilles et ses supports de roulement | toujours |
-| `EarSupportScrew` | Les deux blocs en L qui verrouillent les oreilles du servo | servo `LEG_FORMAT` 1 et `ear_support_screw` > 0 |
-| `ServoCover` | Couvercle du servo | `ear_support_screw` = 0 et `z_axis_servo_cover` = 1 |
-| `BearingShaft` | Axe qui s'insère dans le roulement (ou entretoise) | `with_bearing` > 0 |
-| `BearingLock` | Verrou du roulement | `with_bearing` > 0 |
+| `ServoFrame` | The main frame with its ears and bearing supports | always |
+| `EarSupportScrew` | The two L-shaped blocks that lock the servo ears | servo `LEG_FORMAT` 1 and `ear_support_screw` > 0 |
+| `ServoCover` | Servo cover | `ear_support_screw` = 0 and `z_axis_servo_cover` = 1 |
+| `BearingShaft` | Shaft that goes into the bearing (or spacer) | `with_bearing` > 0 |
+| `BearingLock` | Bearing lock | `with_bearing` > 0 |
 
-Une pièce non applicable reste vide : ce n'est pas une erreur.
+A part that does not apply stays empty: this is not an error.
 
-## 4. Paramètres de la feuille Config
+## 4. Config sheet parameters
 
-### Servo et roulement
+### Servo and bearing
 
-| Paramètre | Défaut | Description |
+| Parameter | Default | Description |
 |---|---|---|
-| `servo_brand` | 5 | Marque du servo : colonne A de la feuille `Servos`. |
-| `servo_index` | 0 | Numéro du servo dans la marque : colonne B de la feuille `Servos`. Par défaut : marque 5, servo 0 = KingMax CLS0911W. |
-| `bearing_id` | 1 | Roulement à utiliser : colonne A de la feuille `Bearings`. Le diamètre de vis du palonnier du servo (colonne M de `Servos`) ne doit pas dépasser le diamètre intérieur du roulement. |
+| `servo_brand` | 5 | Servo brand: column A of the `Servos` sheet. |
+| `servo_index` | 0 | Servo number within the brand: column B of the `Servos` sheet. Default: brand 5, servo 0 = KingMax CLS0911W. |
+| `bearing_id` | 1 | Bearing to use: column A of the `Bearings` sheet. The servo arm screw diameter (column M of `Servos`) must not exceed the bearing's inner diameter. |
 
-### Oreilles (ears)
+### Ears
 
-| Paramètre | Défaut | Description |
+| Parameter | Default | Description |
 |---|---|---|
-| `ear_support_screw` | 1 | Pour les servos `LEG_FORMAT` 1 (oreilles horizontales) : gère les blocs en L vissés verticalement sur le cadre. **0** : aucun blocage en Z (montage classique avec sangle sous la peau de l'aile) ; **1** : avec une encoche centrale dans l'oreille ; **2** : avec des vis dans l'oreille ; **3** : 1 et 2 ensemble. Si l'espace entre le câble et l'oreille est insuffisant, la macro retombe sur 0 et le signale. |
-| `ear_support_screwhead` | 3 | Si `ear_support_screw` = 2 : diamètre de la tête de vis (mm). |
-| `z_axis_servo_cover` | 1 | Si `ear_support_screw` = 0 : fabrique un couvercle de servo (0 = non, 1 = oui). |
-| `ruthex_id` | 0 | Insert Ruthex à presser dans les oreilles : id de la feuille `Ruthex`. **0 = pas d'insert.** Voir [section 6](#6-inserts-ruthex). |
-| `ruthex_extra_depth` | 0 | Matière supplémentaire sous l'insert, en plus de sa longueur L (mm). |
+| `ear_support_screw` | 1 | For `LEG_FORMAT` 1 servos (horizontal ears): manages the L-shaped blocks screwed vertically onto the frame. **0**: no Z-axis locking (classic mount with a strap under the wing's bottom skin); **1**: with a central notch in the servo ear; **2**: with screws in the servo ear; **3**: 1 and 2 together. If there is not enough room between the cable and the ear, the macro falls back to 0 and reports it. |
+| `ear_support_screwhead` | 3 | With `ear_support_screw` = 2: screw head diameter (mm). |
+| `z_axis_servo_cover` | 1 | With `ear_support_screw` = 0: makes a servo cover (0 = no, 1 = yes). |
+| `ruthex_id` | 0 | Ruthex insert to press into the ears: id from the `Ruthex` sheet. **0 = no insert.** See [section 6](#6-ruthex-inserts). |
+| `ruthex_extra_depth` | 0 | Extra material below the insert, in addition to its length L (mm). |
 
-### Palonnier (servo arm)
+### Servo arm
 
-| Paramètre | Défaut | Description |
+| Parameter | Default | Description |
 |---|---|---|
-| `arm_thickness` | 0.5 | Épaisseur ajoutée du palonnier entre la tête de vis (haut de la partie filetée) et l'engrenage du servo (mm). Palonnier plastique : souvent 0,5 à 1 mm. Palonnier aluminium : souvent 1 à 2,5 mm. En cas de doute, prenez 0,5 mm : vous pourrez toujours poncer le cône s'il est trop grand. |
-| `arm_screw_head_dia` | 4.4 | Diamètre de la tête de vis du palonnier (utile avec un roulement). Si elle est **égale au diamètre intérieur du roulement**, la tête de vis travaille directement dans le roulement et la pièce imprimée n'est qu'une entretoise (vis plus courte). Si elle est **différente**, la tête bloque l'axe imprimé par l'extérieur, et l'axe entre dans le roulement (vis plus longue). |
+| `arm_thickness` | 0.5 | Added thickness of the servo arm between the arm screw head (top of the threaded part) and the servo gear (mm). Plastic arm: often 0.5 to 1 mm. Aluminium arm: often 1 to 2.5 mm. If in doubt, use 0.5 mm: you can always sand down the cone if it is too big. |
+| `arm_screw_head_dia` | 4.4 | Diameter of the arm screw head (useful with a bearing). If it is **equal to the bearing's inner diameter**, the screw head works directly in the bearing and the printed part is only a spacer (shorter screw). If it is **different**, the screw head locks the printed shaft from the outside, and the shaft goes into the bearing (longer screw). |
 
-### Cadre (frame)
+### Frame
 
-| Paramètre | Défaut | Description |
+| Parameter | Default | Description |
 |---|---|---|
-| `frame_thickness` | 2.25 | Épaisseur du cadre (mm). |
-| `frame_extra_width` | 1.5 | Largeur supplémentaire du cadre autour du servo (mm). |
-| `frame_arm_clearance` | 5.0 | Dégagement entre le haut du palonnier (trou de la vis) et le début du haut du cadre (support de roulement si `with_bearing`). Avec un roulement, ce paramètre fixe la longueur de la vis du palonnier, affichée dans la vue rapport. |
-| `frame_mode_light` | 1 | **0** : cadre plein. **1** : cadre ajouré, plus léger et qui améliore probablement le collage. |
+| `frame_thickness` | 2.25 | Frame thickness (mm). |
+| `frame_extra_width` | 1.5 | Extra frame width around the servo (mm). |
+| `frame_arm_clearance` | 5.0 | Clearance between the top of the servo arm (screw hole) and the start of the top of the frame (bearing support when `with_bearing`). With a bearing, this parameter sets the arm screw length, displayed in the report view. |
+| `frame_mode_light` | 1 | **0**: solid frame. **1**: frame with holes, lighter and probably better for gluing. |
 
-### Roulement (bearing)
+### Bearing
 
-| Paramètre | Défaut | Description |
+| Parameter | Default | Description |
 |---|---|---|
-| `with_bearing` | 1 | **0** : sans roulement. **1** : roulement à droite. **2** : roulement à gauche. **3** : des deux côtés (universel). |
+| `with_bearing` | 1 | **0**: no bearing. **1**: bearing on the right. **2**: bearing on the left. **3**: both sides (universal). |
 
-### Boîtier (boxed)
+### Box
 
-| Paramètre | Défaut | Description |
+| Parameter | Default | Description |
 |---|---|---|
-| `with_boxed` | 0 | 0 = sans boîtier, 1 = avec boîtier autour du servo. |
-| `boxed_w` | 50 | Largeur du boîtier (mm). |
-| `boxed_l` | 50 | Longueur du boîtier (mm). |
-| `boxed_h` | 18 | Hauteur du boîtier (mm). |
-| `boxed_thickness` | 0.8 | Épaisseur des parois du boîtier (mm). |
-| `boxed_light` | 2 | **0** : parois pleines. **> 0** : encoches verticales dans le boîtier, qui allègent et limitent les tensions à l'impression ; la valeur est la largeur de l'encoche (mm). |
+| `with_boxed` | 0 | 0 = no box, 1 = box around the servo. |
+| `boxed_w` | 50 | Box width (mm). |
+| `boxed_l` | 50 | Box length (mm). |
+| `boxed_h` | 18 | Box height (mm). |
+| `boxed_thickness` | 0.8 | Box wall thickness (mm). |
+| `boxed_light` | 2 | **0**: solid walls. **> 0**: vertical notches in the box, which lighten it and release tension during printing; the value is the notch width (mm). |
 
-### Divers (misc)
+### Misc
 
-| Paramètre | Défaut | Description |
+| Parameter | Default | Description |
 |---|---|---|
-| `minkowski_rounded` | 1.5 | Rayon d'arrondi des angles du cadre (mm). |
-| `fn_segments` | 150 | Équivalent de `$fn` d'OpenSCAD. FreeCAD travaille avec des cercles exacts : ce paramètre ne sert qu'à la **finesse du maillage à l'export STL** (30 suffit pour visualiser, 100 ou plus pour imprimer). |
+| `minkowski_rounded` | 1.5 | Corner rounding radius of the frame (mm). |
+| `fn_segments` | 150 | Equivalent of OpenSCAD's `$fn`. FreeCAD works with exact circles: this parameter only sets the **mesh fineness for STL export** (30 is enough to preview, 100 or more for printing). |
 
-## 5. Les bases de données : Servos, Bearings, Ruthex
+## 5. Databases: Servos, Bearings, Ruthex
 
-Ces feuilles sont **lues par la macro** : modifier ou ajouter une ligne suffit.
+These sheets are **read by the macro**: editing or adding a row is enough.
 
-### Feuille `Servos`
+### `Servos` sheet
 
-Une ligne par servo : `Marque`, `Index`, `Nom`, puis 14 colonnes de dimensions (mm). La macro cherche la ligne dont `Marque` et `Index` correspondent à `servo_brand` et `servo_index`. Elle compte **35 servos** (MKS, BlueBird, KST, Emax, TowerPro, KingMax, GDW).
+One row per servo: `Brand`, `Index`, `Name`, then 14 dimension columns (mm). The macro looks for the row whose brand and index match `servo_brand` and `servo_index`. The rows come from `servo-frame.scad`, the only servo database of the project, when the sheet is created.
 
-| Colonne | Signification |
+| Column | Meaning |
 |---|---|
-| `LEG_FORMAT` | Type d'oreilles : **0** sans oreilles, **1** oreilles horizontales, **2** oreilles verticales, **3** trois oreilles verticales |
-| `A` | Hauteur du corps (bas du servo à la base de l'engrenage) |
-| `B` | Largeur du corps (sans les oreilles) |
-| `C` | Épaisseur du corps |
-| `D` | Position des oreilles (bas du servo à la face basse de l'oreille) |
-| `E` | Centre de l'engrenage au côté du corps (le plus petit) |
-| `F` | Hauteur de l'engrenage |
-| `G` | Épaisseur des oreilles |
-| `H` | Largeur des oreilles |
-| `I` | Hauteur des oreilles (oreilles verticales ; 0 = largeur d'oreille) |
-| `J` | Avec trois oreilles : largeur de l'oreille arrière. Sinon : hauteur de l'encoche arrière pour un servo à moteur externe |
-| `K` | Trou d'oreille : valeur **négative** = encoche, **positive** = trou (diamètre) |
-| `L` | Position du câble (bas du servo à la base du câble) |
-| `M` | Diamètre de la vis de l'engrenage (obligatoire si `with_bearing`) |
+| `LEG_FORMAT` | Ear type: **0** no ears, **1** horizontal ears, **2** vertical ears, **3** three vertical ears |
+| `A` | Body height (servo bottom to gear root) |
+| `B` | Body width (without ears) |
+| `C` | Body thickness |
+| `D` | Ear position (servo bottom to ear bottom) |
+| `E` | Gear center to body side (the smallest one) |
+| `F` | Gear height |
+| `G` | Ear thickness |
+| `H` | Ear width |
+| `I` | Ear height (vertical ears; 0 = ear width) |
+| `J` | With three ears: width of the rear ear. Otherwise: height of the rear notch for external-motor servos |
+| `K` | Ear hole: **negative** value = notch, **positive** value = hole (diameter) |
+| `L` | Cable position (servo bottom to cable bottom) |
+| `M` | Gear screw diameter (required if `with_bearing`) |
 
-**Ajouter un servo :** ajoutez une ligne à la fin du tableau, sans ligne vide entre les servos (la lecture s'arrête à la première cellule vide de la colonne A), avec une marque et un index qui n'existent pas déjà. Mesurez le servo au pied à coulisse.
+**Adding a servo:** add it to `servo-frame.scad`, then delete the `Servos` sheet and run the macro again. For a quick test, you can also add a row at the end of the table, with no empty row between servos (reading stops at the first empty cell in column A), using a brand and index pair that does not already exist. Measure the servo with a caliper.
 
-### Feuille `Bearings`
+### `Bearings` sheet
 
-Colonnes : `Id`, `Nom`, `d` (diamètre intérieur), `D` (diamètre extérieur), `B` (épaisseur). 8 roulements, de MR52ZZ à MR95ZZ. `bearing_id` désigne l'`Id`.
+Columns: `Id`, `Name`, `d` (inner diameter), `D` (outer diameter), `B` (thickness). Also read from `servo-frame.scad`. `bearing_id` refers to the `Id`.
 
-### Feuille `Ruthex`
+### `Ruthex` sheet
 
-Colonnes : `Id`, `Nom`, `d1`, `d2`, `d3`, `L`, `W`. 19 inserts, plus l'id 0 réservé à « pas d'insert ». Voir la section suivante.
+Columns: `Id`, `Name`, `d1`, `d2`, `d3`, `L`, `W`. 19 inserts, plus id 0 reserved for "no insert". See the next section.
 
-## 6. Inserts Ruthex
+## 6. Ruthex inserts
 
-Avec `ruthex_id` différent de 0, la macro :
+With `ruthex_id` other than 0, the macro:
 
-1. **perce des trous traversants** de diamètre **d3 + 0,2 mm** (0,2 mm de jeu fonctionnel) au centre de chaque oreille ;
-2. **épaissit le cadre sous les oreilles** pour que la matière sous l'insert soit au moins égale à sa longueur **L** (+ `ruthex_extra_depth`).
+1. **drills through-holes** with a diameter of **d3 + 0.2 mm** (0.2 mm of functional clearance) at the center of each ear;
+2. **thickens the frame under the ears** so that the material under the insert is at least as deep as its length **L** (+ `ruthex_extra_depth`).
 
-Où les trous sont percés :
+Where the holes are drilled:
 
-| `LEG_FORMAT` | Trous | Axe |
+| `LEG_FORMAT` | Holes | Axis |
 |---|---|---|
-| 1 (oreilles horizontales) | 2 (une par oreille) | Y — **uniquement si `ear_support_screw` = 0** |
-| 2 (oreilles verticales) | 2 (une par oreille) | Z |
-| 3 (trois oreilles) | 3 (deux latérales + l'oreille arrière) | Z |
-| 0 (sans oreilles) | aucun | un avertissement est affiché |
+| 1 (horizontal ears) | 2 (one per ear) | Y — **only if `ear_support_screw` = 0** |
+| 2 (vertical ears) | 2 (one per ear) | Z |
+| 3 (three ears) | 3 (two side ears + the rear ear) | Z |
+| 0 (no ears) | none | a warning is displayed |
 
-En `LEG_FORMAT` 1 avec `ear_support_screw` > 0, l'espace sous l'oreille est occupé par le bloc en L : le Ruthex est alors ignoré, avec un avertissement dans la vue rapport.
+With `LEG_FORMAT` 1 and `ear_support_screw` > 0, the space under the ear is occupied by the L-shaped block: the Ruthex is then ignored, with a warning in the report view.
 
-**Fond du cadre :** dès que L dépasse environ 4 mm, le cadre descend sous le plan d'origine, sous les oreilles. Le fond n'est plus plat à cet endroit : tenez-en compte pour l'orientation d'impression.
+**Frame bottom:** as soon as L exceeds about 4 mm, the frame extends below the original plane, under the ears. The bottom is no longer flat there: take this into account for print orientation.
 
-| Id | Nom | d3 (mm) | L (mm) |
+| Id | Name | d3 (mm) | L (mm) |
 |---|---|---|---|
-| 0 | Aucun (pas d'insert) | — | — |
-| 1 | M2 / #2-56 | 3,2 | 4,0 |
-| 2 | #4-40 Short | 4,0 | 3,56 |
-| 3 | M2,5 | 4,0 | 5,7 |
-| 4 | M3 Short | 4,0 | 4,0 |
-| 5 | M3x5x4 Voron | 4,4 | 4,0 |
-| 6 | M3 / #4-40 | 4,0 | 5,7 |
-| 7 | #6-32 Short | 4,8 | 3,8 |
-| 8 | #6-32 | 4,8 | 7,1 |
-| 9 | M4 Short | 5,6 | 4,0 |
-| 10 | #8-32 Short | 5,6 | 4,7 |
-| 11 | M4 / #8-32 | 5,6 | 8,1 |
-| 12 | M5 Short | 6,4 | 5,8 |
-| 13 | M5 / #10-24 / #10-32 UNF | 6,4 | 9,5 |
-| 14 | 1/4in-20 Short | 8,0 | 6,4 |
-| 15 | M6 / 1/4in-20 | 8,0 | 12,7 |
-| 16 | M6 Short | 8,0 | 6,8 |
-| 17 | M8 / 5/16in-18 | 9,6 | 12,7 |
-| 18 | 3/8in-16 | 11,9 | 12,7 |
-| 19 | M10 | 12,0 | 12,7 |
+| 0 | None (no insert) | — | — |
+| 1 | M2 / #2-56 | 3.2 | 4.0 |
+| 2 | #4-40 Short | 4.0 | 3.56 |
+| 3 | M2.5 | 4.0 | 5.7 |
+| 4 | M3 Short | 4.0 | 4.0 |
+| 5 | M3x5x4 Voron | 4.4 | 4.0 |
+| 6 | M3 / #4-40 | 4.0 | 5.7 |
+| 7 | #6-32 Short | 4.8 | 3.8 |
+| 8 | #6-32 | 4.8 | 7.1 |
+| 9 | M4 Short | 5.6 | 4.0 |
+| 10 | #8-32 Short | 5.6 | 4.7 |
+| 11 | M4 / #8-32 | 5.6 | 8.1 |
+| 12 | M5 Short | 6.4 | 5.8 |
+| 13 | M5 / #10-24 / #10-32 UNF | 6.4 | 9.5 |
+| 14 | 1/4in-20 Short | 8.0 | 6.4 |
+| 15 | M6 / 1/4in-20 | 8.0 | 12.7 |
+| 16 | M6 Short | 8.0 | 6.8 |
+| 17 | M8 / 5/16in-18 | 9.6 | 12.7 |
+| 18 | 3/8in-16 | 11.9 | 12.7 |
+| 19 | M10 | 12.0 | 12.7 |
 
-Les dimensions complètes (d1, d2, d3, L, W) sont dans la feuille `Ruthex`, d'après le tableau du fabricant.
+The full dimensions (d1, d2, d3, L, W) are in the `Ruthex` sheet, taken from the manufacturer's table.
 
-## 7. Export STL
+## 7. STL export
 
-**Par l'interface :** sélectionnez les pièces à exporter dans l'arbre, puis *Fichier → Exporter…* et choisissez le format STL.
+**From the interface:** select the parts to export in the tree, then *File → Export…* and choose the STL format.
 
-**Par la console Python** (maillage réglé par `fn_segments`) :
+**From the Python console** (mesh controlled by `fn_segments`):
 
 ```python
-exec(open("/chemin/vers/servo_frame_freecad.py", encoding="utf-8").read())
-export_stl("/chemin/vers/un/dossier")
+exec(open("/path/to/servo_frame_freecad.py", encoding="utf-8").read())
+export_stl("/path/to/a/folder")
 ```
 
-Un fichier `.stl` est créé par pièce non vide.
+One `.stl` file is created per non-empty part.
 
-## 8. Dépannage
+## 8. Troubleshooting
 
-| Message ou symptôme | Cause et solution |
+| Message or symptom | Cause and solution |
 |---|---|
-| `Servo introuvable (marque X, index Y)` | Aucune ligne de la feuille `Servos` ne correspond à `servo_brand` / `servo_index`. |
-| `Roulement introuvable` / `Ruthex introuvable` | `bearing_id` ou `ruthex_id` absent de la feuille correspondante. |
-| `BEARING INTERNAL DIAMETER inferior to SCREW DIAMETER` | La vis du servo (colonne M) est plus grosse que le roulement choisi : prenez un roulement de diamètre intérieur ≥ ce diamètre, ou mettez `with_bearing` à 0. |
-| Pièces en rouge ou « Touched » après modification | Faites **Ctrl+R**. Si l'erreur persiste, lisez la vue rapport. |
-| Une pièce est vide | Normal si elle ne s'applique pas (voir [section 3](#3-les-pièces-produites)). |
-| Pas de recalcul après réouverture du document | Relancez la macro. |
-| La ligne `ruthex_id` manque dans `Config` d'un ancien document | Supprimez la feuille `Config` et relancez la macro, ou ajoutez la ligne à la main avec l'alias `ruthex_id`. |
+| `servo-frame.scad not found` | Copy `servo-frame.scad` next to the macro. |
+| `Servo not found (brand X, index Y)` | No row of the `Servos` sheet matches `servo_brand` / `servo_index`. |
+| `Bearing not found` / `Ruthex not found` | `bearing_id` or `ruthex_id` is missing from the corresponding sheet. |
+| `BEARING INTERNAL DIAMETER inferior to SCREW DIAMETER` | The servo screw (column M) is larger than the chosen bearing: pick a bearing with an inner diameter ≥ that diameter, or set `with_bearing` to 0. |
+| Parts shown in red or "Touched" after an edit | Press **Ctrl+R**. If the error persists, read the report view. |
+| A part is empty | Normal if it does not apply (see [section 3](#3-generated-parts)). |
+| No recompute after reopening the document | Run the macro again. |
+| The `ruthex_id` row is missing from `Config` in an old document | Delete the `Config` sheet and run the macro again, or add the row by hand with the alias `ruthex_id`. |
 
-## 9. Compatibilité et crédits
+## 9. Compatibility and credits
 
-- Développée et testée avec **FreeCAD 26.3**. Les autres versions n'ont pas été testées.
-- Vérifiée par comparaison avec OpenSCAD sur 9 configurations (tous les formats d'oreilles, avec et sans roulement, couvercle, boîtier) : mêmes dimensions, volumes à environ 0,2 % près.
-- Projet d'origine : **Wing Servo Frame**, Guillaume F., licence GPL.
-- Licence de cette macro : **GPL**, comme le projet d'origine.
+- Developed and tested with **FreeCAD 26.3**. Other versions have not been tested.
+- Checked against OpenSCAD on 9 configurations (all ear formats, with and without bearing, cover, box): same dimensions, volumes within about 0.2 %.
+- Original project: **Wing Servo Frame**, Guillaume F., GPL license.
+- License of this macro: **GPL**, like the original project.

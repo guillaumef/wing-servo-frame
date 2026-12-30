@@ -31,7 +31,7 @@ Videos (KST X08N, Bluebird BMS-125WV):
 - configuration.scad : Configuration and constants with embedded documentation
 - Makefile : generates the STLs for all known servos
 - stls : configurations and previews for each servo in the KB (the STLs are in the [releases](https://github.com/guillaumef/wing-servo-frame/releases))
-- FreeCad : FreeCAD macro version, by [ZINKTiti](https://github.com/ZINKTiti), with Ruthex inserts support ([documentation](FreeCad/README.en.md))
+- FreeCad : FreeCAD macro version, by [ZINKTiti](https://github.com/ZINKTiti), with Ruthex inserts support ([documentation](FreeCad/README.md))
 - assembly : pictures and video of the assembly
 
 ### Usage
