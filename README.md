@@ -186,5 +186,6 @@ Servo list:
 - KingMax CLS0911W
 - KingMax CLS0612W
 - KingMax C507
+- KingMax CLS0512W
 - GDW DS1906-A
 - GDW DS1906-B
