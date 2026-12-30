@@ -2,12 +2,16 @@
 OPENSCAD=openscad
 #OPENSCAD=openscad-nightly
 
+# parallel openscad processes for 'make release'
+JOBS ?= $(shell nproc)
+
 help:
 	@echo "  - stls"
+	@echo "  - release (STLs only, one zip per servo in dist/)"
 	@echo "  - list"
 	@echo "  - syncdoc"
 
-.PHONY: stls
+.PHONY: stls release zips
 
 list:
 	@for tg in `grep 'Servo #' servo-frame.scad | sed -e 's/.*#//' | sed -e 's/ *- */ /' | sed -e 's/[*].*//' | sed -e 's/  */ /' | sed -e 's/ *$$//' | sed -e 's/ /,/g'`; do \
@@ -92,6 +96,7 @@ stlconfs:
 		done;								\
 	 done;
 
+PCT = %
 CONFS = $(wildcard stls/*/*.configuration.scad)
 STLS = $(patsubst %.configuration.scad, %.stl, $(CONFS))
 GIFS = $(patsubst %.configuration.scad, %.gif, $(CONFS))
@@ -106,8 +111,22 @@ stlfiles: $(STLS) $(GIFS) GIFSHOW.md
 	 sed -E "s/<configuration.scad>/<$$BASENAME>/" servo-frame.scad	> "$$SRC";	\
 	 ${OPENSCAD} -o "$$ECHO" "$$SRC" || { rm -f "$$SRC" "$$ECHO"; exit 1; };	\
 	 echo "${OPENSCAD} -o \"$@\" \"$$SRC\""; 					\
-	 ${OPENSCAD} -o "$@" "$$SRC" || { rm -f "$$SRC" "$@"; exit 1; };		\
+	 ${OPENSCAD} --export-format binstl -o "$@" "$$SRC" || { rm -f "$$SRC" "$@"; exit 1; };		\
 	 rm -f "$$SRC"
+
+### Release assets: STLs and their configurations, one zip per servo
+release: stlconfs
+	@$(MAKE) -j$(JOBS) zips
+
+ZIPS = $(patsubst stls/%, dist/%.zip, $(sort $(patsubst %/, %, $(dir $(CONFS)))))
+
+zips: $(ZIPS)
+
+.SECONDEXPANSION:
+dist/%.zip: $$(patsubst $$(PCT).configuration.scad, $$(PCT).stl, $$(wildcard stls/$$*/*.configuration.scad))
+	@mkdir -p dist; rm -f "$@"
+	@cd stls && zip -q "../$@" $(patsubst stls/%, "%", $^) $(patsubst stls/%.stl, "%.configuration.scad", $^)
+	@echo "$@"
 
 %.gif: %.stl
 	@SRC=`echo "$<" | sed -e 's/stl$$/png.scad/'`;				\

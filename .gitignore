@@ -1,0 +1,3 @@
+# generated, published as GitHub release assets (make release)
+/stls/*/*.stl
+/dist/

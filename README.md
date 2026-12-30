@@ -30,7 +30,7 @@ Videos (KST X08N, Bluebird BMS-125WV):
 - servo-frame.scad : OpenScad code and embedded documentation
 - configuration.scad : Configuration and constants with embedded documentation
 - Makefile : generate the STLs for all known servos
-- stls : some auto-generated STLs for each servo in the KB (in some configurations)
+- stls : configurations and previews for each servo in the KB (the STLs are in the [releases](https://github.com/guillaumef/wing-servo-frame/releases))
 - assembly : pictures and video of the assembly
 
 ### Usage
@@ -87,11 +87,13 @@ To manage any kind of servos, choose your way:
 
 ### STLs directory
 
-To ease the process, this directory provides multiple automatically generated STLs in some configurations:
+To ease the process, automatically generated STLs are available in the
+[releases](https://github.com/guillaumef/wing-servo-frame/releases), one zip per servo, in some configurations:
 - hollow / solid frame
 - bearing: none/left/right/both
 
 The configuration file is provided for each generated stl.
+To generate them yourself in `dist/`: `make release` (openscad and zip needed).
 The bearing size is chosen for the best case scenario per servo: screw as the bearing shaft.
 
 ### Openscad feedback
