@@ -177,6 +177,13 @@ Servo list:
 - KST A08N
 - KST A08
 - KST A08H
+- KST A12-S / A12-T
+- KST A12-610
+- KST X10 Pro-A
+- KST X10 Pro-B
+- KST X10 Mini Pro-A
+- KST X10 Mini Pro-B
+- KST X08 Pro
 - Emax ES3352
 - Emax ES08MDII
 - TowerPro MG90D 15g
