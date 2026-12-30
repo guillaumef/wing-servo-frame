@@ -672,7 +672,7 @@ module frame_solid() {
 		union() {
 			translate([     0,
 					arm_clearance/2,
-					-50 + frame_thickness - minkowski_rounded]) {
+					-50 + frame_thickness/2 - minkowski_rounded]) {
 				minkowski() {
 					cube([
 							s_w + (s_ear_w + extra_width) * 2,
@@ -690,31 +690,36 @@ module frame_solid() {
 					difference() {
 						minkowski() {
 							cube([
-									boxed_w - minkowski_rounded,
-									boxed_l - minkowski_rounded,
+									boxed_w - minkowski_rounded*2,
+									boxed_l - minkowski_rounded*2,
 									boxed_h +100 ],
 									center=true);
 							sphere( minkowski_rounded );
 						}
-						translate([0,0,100-boxed_h/2 + frame_thickness]) {
+						translate([0,0,100 + minkowski_rounded/2 - boxed_h/2 + frame_thickness]) {
 							minkowski() {
 								cube([
-										boxed_w - minkowski_rounded - boxed_thickness*2,
-										boxed_l - minkowski_rounded - boxed_thickness*2,
+										boxed_w - minkowski_rounded*2 - boxed_thickness*2,
+										boxed_l - minkowski_rounded*2 - boxed_thickness*2,
 										200 - minkowski_rounded ],
 										center=true);
 								sphere( minkowski_rounded );
 							}
 						}
 						if (boxed_light) {
-							yhalf=(boxed_w-boxed_thickness*2-minkowski_rounded*2)/2;
+							/* never cut the box floor */
+							notch_top = frame_thickness;
+							notch_bottom = max(notch_top - s_t, frame_thickness - boxed_h/2);
+							notch_h = notch_top - notch_bottom;
+							notch_z = (notch_top + notch_bottom)/2;
+							yhalf=(boxed_l-boxed_thickness*2-minkowski_rounded*2)/2;
 							for (y=[-yhalf:boxed_light*3:+yhalf])
-							translate([0,y,-(s_t)/2+frame_thickness])
-								cube([1000,boxed_light,s_t],center=true);
-							xhalf=(boxed_l-boxed_thickness*2-minkowski_rounded*2)/2;
+							translate([0,y,notch_z])
+								cube([1000,boxed_light,notch_h],center=true);
+							xhalf=(boxed_w-boxed_thickness*2-minkowski_rounded*2)/2;
 							for (x=[-xhalf:boxed_light*3:+xhalf])
-							translate([x,0,-(s_t)/2+frame_thickness])
-								cube([boxed_light,1000,s_t],center=true);
+							translate([x,0,notch_z])
+								cube([boxed_light,1000,notch_h],center=true);
 						}
 						translate([-500,-500,boxed_h/2])
 							cube([1000,1000,1000]);
@@ -813,7 +818,7 @@ module bearing_lock_solid() {
 }
 
 module servo_back_support_special() {
-	if (legformat<3 && s_ear_h_third) {
+	if (legformat<3 && servo[10] > 0) {
 		/* Special added notch to block servo with external motor */
 		notch_w = s_w - s_t*2 - 5;
 		if (notch_w>1) {

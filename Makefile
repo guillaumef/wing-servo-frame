@@ -104,9 +104,9 @@ stlfiles: $(STLS) $(GIFS) GIFSHOW.md
 	 ECHO=`echo "$@" | sed -e 's/stl$$/echo/'`;				\
 	 BASENAME=`basename "$<"`;						\
 	 sed -E "s/<configuration.scad>/<$$BASENAME>/" servo-frame.scad	> "$$SRC";	\
-	 ${OPENSCAD} -o "$$ECHO" "$$SRC";						\
+	 ${OPENSCAD} -o "$$ECHO" "$$SRC" || { rm -f "$$SRC" "$$ECHO"; exit 1; };	\
 	 echo "${OPENSCAD} -o \"$@\" \"$$SRC\""; 					\
-	 ${OPENSCAD} -o "$@" "$$SRC";						\
+	 ${OPENSCAD} -o "$@" "$$SRC" || { rm -f "$$SRC" "$@"; exit 1; };		\
 	 rm -f "$$SRC"
 
 %.gif: %.stl
