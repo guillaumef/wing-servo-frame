@@ -23,13 +23,8 @@ list:
 
 syncdoc:
 	@sed -e '/^Servo list:/,$$d' README.md > README.md.tmp
-	@/bin/echo -e "Servo list:\n" >> README.md.tmp
-	@for tg in `grep 'Servo #' servo-frame.scad | sed -e 's/.*#//' | sed -e 's/ *- */ /' | sed -e 's/[*].*//' | sed -e 's/  */ /' | sed -e 's/ *$$//' | sed -e 's/ /,/g'`; do \
-		SERV_BRAND=`echo "$$tg" | cut -f 1 -d ','`;					\
-		SERV_SERVO=`echo "$$tg" | cut -f 2 -d ','`;					\
-		SERV_NAME=`echo "$$tg" | sed -e 's/^[0-9]*,[0-9]*,//' | sed -e 's/,/ /g'`;	\
-		echo "- $$SERV_NAME" >> README.md.tmp;\
-	 done;
+	@echo "Servo list:" >> README.md.tmp
+	@awk -f servolist.awk servo-frame.scad >> README.md.tmp
 	@mv README.md.tmp README.md
 
 ### Gen configurations and parallelize openscad ... CPU burn
@@ -40,7 +35,7 @@ stlconfs:
 	@for tg in `grep 'Servo #' servo-frame.scad | sed -e 's/.*#//' | sed -e 's/ *- */ /' | sed -e 's/[\/|(*].*//' | sed -e 's/  */ /' | sed -e 's/ *$$//' | sed -e 's/ /,/g'`; do \
 		SERV_BRAND=`echo "$$tg" | cut -f 1 -d ','`;					\
 		SERV_SERVO=`echo "$$tg" | cut -f 2 -d ','`;					\
-		SERV_NAME=`echo "$$tg" | sed -e 's/^[0-9]*,[0-9]*,//' | sed -e 's/,/-/g'`;	\
+		SERV_NAME=`echo "$$tg" | sed -e 's/^[0-9]*,[0-9]*,//' | sed -e 's/,/-/g' | sed -e 's/+//g'`;	\
 		echo "$$SERV_BRAND + $$SERV_SERVO => $$SERV_NAME";	\
 		DIR_TG="stls/$$SERV_NAME";				\
 		mkdir -p $$DIR_TG;					\
