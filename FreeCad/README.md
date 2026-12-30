@@ -1,5 +1,7 @@
 # Wing Servo Frame for FreeCAD
 
+**Main author: [ZINKTiti](https://github.com/ZINKTiti)** (FreeCAD conversion and Ruthex inserts)
+
 A FreeCAD macro that generates a **servo frame** for model aircraft wings, with a bearing support on the servo arm axis, retaining ears, a cover, an optional box and a seat for threaded **Ruthex** inserts.
 
 All settings live in a FreeCAD spreadsheet: change a value, recompute, and the parts regenerate.
@@ -246,5 +248,6 @@ One `.stl` file is created per non-empty part.
 
 - Developed and tested with **FreeCAD 26.3**. Other versions have not been tested.
 - Checked against OpenSCAD on 9 configurations (all ear formats, with and without bearing, cover, box): same dimensions, volumes within about 0.2 %.
-- Original project: **Wing Servo Frame**, Guillaume F., GPL license.
+- FreeCAD version: **[ZINKTiti](https://github.com/ZINKTiti)**, main author.
+- Original OpenSCAD project: **Wing Servo Frame**, Guillaume F., GPL license.
 - License of this macro: **GPL**, like the original project.
