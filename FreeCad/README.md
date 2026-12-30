@@ -109,7 +109,7 @@ Une pièce non applicable reste vide : ce n'est pas une erreur.
 
 | Paramètre | Défaut | Description |
 |---|---|---|
-| `frame_thickness` | 1.5 | Épaisseur du cadre (mm). |
+| `frame_thickness` | 2.25 | Épaisseur du cadre (mm). |
 | `frame_extra_width` | 1.5 | Largeur supplémentaire du cadre autour du servo (mm). |
 | `frame_arm_clearance` | 5.0 | Dégagement entre le haut du palonnier (trou de la vis) et le début du haut du cadre (support de roulement si `with_bearing`). Avec un roulement, ce paramètre fixe la longueur de la vis du palonnier, affichée dans la vue rapport. |
 | `frame_mode_light` | 1 | **0** : cadre plein. **1** : cadre ajouré, plus léger et qui améliore probablement le collage. |

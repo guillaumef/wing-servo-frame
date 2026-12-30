@@ -109,7 +109,7 @@ A part that does not apply stays empty: this is not an error.
 
 | Parameter | Default | Description |
 |---|---|---|
-| `frame_thickness` | 1.5 | Frame thickness (mm). |
+| `frame_thickness` | 2.25 | Frame thickness (mm). |
 | `frame_extra_width` | 1.5 | Extra frame width around the servo (mm). |
 | `frame_arm_clearance` | 5.0 | Clearance between the top of the servo arm (screw hole) and the start of the top of the frame (bearing support when `with_bearing`). With a bearing, this parameter sets the arm screw length, displayed in the report view. |
 | `frame_mode_light` | 1 | **0**: solid frame. **1**: frame with holes, lighter and probably better for gluing. |

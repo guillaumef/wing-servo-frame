@@ -142,7 +142,7 @@ CONFIG = [
     ("arm_screw_head_dia", 4.4, "Diamètre de la tête de vis du palonnier (utile si with_bearing)"),
 
     ("Cadre (frame)",),
-    ("frame_thickness", 1.5, "Épaisseur du cadre (mm)"),
+    ("frame_thickness", 2.25, "Épaisseur du cadre (mm)"),
     ("frame_extra_width", 1.5, "Largeur supplémentaire du cadre (mm)"),
     ("frame_arm_clearance", 5.0, "Dégagement entre le haut du palonnier et le début du cadre (définit la longueur de vis)"),
     ("frame_mode_light", 1, "0 = cadre plein, 1 = cadre ajouré (plus léger, meilleur collage)"),
@@ -835,21 +835,25 @@ def make_parts(cfg, servo, bearing, which=PART_NAMES, ruthex=None):
         plate = T(rbox(s_w + (s_ear_w + extra_width) * 2,
                        s_h + (s_ear_w + extra_width) * 2 + arm_clearance,
                        frame_thickness + 100, minkowski_rounded),
-                  0, arm_clearance / 2.0, -50 + frame_thickness - minkowski_rounded)
+                  0, arm_clearance / 2.0, -50 + frame_thickness / 2.0 - minkowski_rounded)
         parts = [plate]
         if with_boxed:
             r = minkowski_rounded
-            outer = rbox(boxed_w - r, boxed_l - r, boxed_h + 100, r)
-            inner = T(rbox(boxed_w - r - boxed_thickness * 2, boxed_l - r - boxed_thickness * 2, 200 - r, r),
-                      0, 0, 100 - boxed_h / 2.0 + frame_thickness)
+            outer = rbox(boxed_w - r * 2, boxed_l - r * 2, boxed_h + 100, r)
+            inner = T(rbox(boxed_w - r * 2 - boxed_thickness * 2, boxed_l - r * 2 - boxed_thickness * 2, 200 - r, r),
+                      0, 0, 100 + r / 2.0 - boxed_h / 2.0 + frame_thickness)
             tools = [inner]
             if boxed_light:
-                yhalf = (boxed_w - boxed_thickness * 2 - r * 2) / 2.0
+                # ne jamais entamer le fond du boîtier
+                n_top = frame_thickness
+                n_bot = max(n_top - s_t, frame_thickness - boxed_h / 2.0)
+                n_h, n_z = n_top - n_bot, (n_top + n_bot) / 2.0
+                yhalf = (boxed_l - boxed_thickness * 2 - r * 2) / 2.0
                 for y in frange(-yhalf, boxed_light * 3, yhalf):
-                    tools.append(T(box(1000, boxed_light, s_t), 0, y, -s_t / 2.0 + frame_thickness))
-                xhalf = (boxed_l - boxed_thickness * 2 - r * 2) / 2.0
+                    tools.append(T(box(1000, boxed_light, n_h), 0, y, n_z))
+                xhalf = (boxed_w - boxed_thickness * 2 - r * 2) / 2.0
                 for x in frange(-xhalf, boxed_light * 3, xhalf):
-                    tools.append(T(box(boxed_light, 1000, s_t), x, 0, -s_t / 2.0 + frame_thickness))
+                    tools.append(T(box(boxed_light, 1000, n_h), x, 0, n_z))
             tools.append(Part.makeBox(1000, 1000, 1000, V(-500, -500, boxed_h / 2.0)))
             parts.append(T(D(outer, tools), 0, arm_clearance / 2.0, boxed_h / 2.0))
         body = U(parts)
@@ -865,7 +869,7 @@ def make_parts(cfg, servo, bearing, which=PART_NAMES, ruthex=None):
                  ruthex_pads())
 
     def servo_back_support_special():
-        if legformat < 3 and s_ear_h_third:
+        if legformat < 3 and servo[10] > 0:
             # Special added notch to block servo with external motor
             notch_w = s_w - s_t * 2 - 5
             if notch_w > 1:
