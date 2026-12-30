@@ -6,6 +6,8 @@ Wing servo frame - fully parametric - arms/bearing - servo database
 
 <img src="https://github.com/guillaumef/wing-servo-frame/blob/master/assembly/p01-assembly.jpg" width="300" alt="wing servo frame" align="center" /><img src="https://github.com/guillaumef/wing-servo-frame/blob/master/assembly/p06-assembly.jpg" width="300" alt="wing servo frame" align="center" />
 
+Videos: [KST X08N](assembly/video_x08n.mp4), [BlueBird BMS-125WV](assembly/video.mp4)
+
 [All animated gifs](GIFSHOW.md)
 
 
